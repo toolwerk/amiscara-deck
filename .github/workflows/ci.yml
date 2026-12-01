@@ -10,8 +10,8 @@ name: CI
 # Pull requests use `pull_request`, never `pull_request_target`. No job uses
 # a secret.
 #
-# The screenshot check runs only on workflow_dispatch, on ci-lin-01, ci-win-01
-# and ci-mac-01, never for a pull request.
+# The screenshot check and the pictures run only on workflow_dispatch, on
+# ci-lin-01 and ci-mac-01, never for a pull request.
 on:
   pull_request:
   push:
@@ -96,8 +96,7 @@ jobs:
 
   windows:
     name: Windows
-    # Hosted for everyone. The own Windows runner (ci-win-01) only serves the
-    # screenshot check on request.
+    # There is no runner of our own with Windows in CI: hosted for everyone.
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -231,12 +230,6 @@ jobs:
           - os: macOS
             shell: sh
             check: sh scripts/screenshots/check-mac.sh
-          # cmd: ci-win-01 runs no PowerShell script files (execution policy),
-          # also not the ones the runner writes for a step. Windows PowerShell
-          # starts from there with Bypass for this one script.
-          - os: Windows
-            shell: cmd
-            check: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/screenshots/check-windows.ps1
     runs-on: ${{ fromJSON(format('["self-hosted","{0}"]', matrix.os)) }}
     timeout-minutes: 10
     defaults:
