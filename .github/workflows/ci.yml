@@ -9,11 +9,19 @@ name: CI
 # Before approving a run from outside, read every change under .github/.
 # Pull requests use `pull_request`, never `pull_request_target`. No job uses
 # a secret.
+#
+# The screenshot check runs only on workflow_dispatch, on ci-lin-01, ci-win-01
+# and ci-mac-01, never for a pull request.
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      screenshots:
+        description: Check the runners for the screenshot run (ci-lin-01, ci-win-01, ci-mac-01)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -84,7 +92,8 @@ jobs:
 
   windows:
     name: Windows
-    # There is no runner of our own with Windows: hosted for everyone.
+    # Hosted for everyone. The own Windows runner (ci-win-01) only serves the
+    # screenshot check on request.
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -200,4 +209,32 @@ jobs:
             apps/deck-desktop/src-tauri/target/release/bundle/nsis/*.exe
             apps/deck-desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             apps/deck-desktop/src-tauri/target/release/bundle/deb/*.deb
+          retention-days: 14
+
+  screenshot-check:
+    name: Screenshot check (${{ matrix.os }})
+    # Only on request (workflow_dispatch, write access needed), never for a
+    # pull request: it runs on the own machines in the logged-in session.
+    # Reports only; changes nothing on the machine.
+    if: github.event_name == 'workflow_dispatch' && inputs.screenshots
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: Linux
+            check: sh scripts/screenshots/check-linux.sh
+          - os: macOS
+            check: sh scripts/screenshots/check-mac.sh
+          - os: Windows
+            check: pwsh -File scripts/screenshots/check-windows.ps1
+    runs-on: ${{ fromJSON(format('["self-hosted","{0}"]', matrix.os)) }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ${{ matrix.check }} screenshot-check.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: screenshot-check-${{ matrix.os }}
+          path: screenshot-check.txt
           retention-days: 14
