@@ -94,7 +94,7 @@
     align-self: flex-start;
     font-size: var(--fs-11);
     color: var(--secondary);
-    padding: 2px var(--space-2);
+    padding: var(--space-hair) var(--space-2);
     border: 1px solid var(--control);
     border-radius: 6px;
   }

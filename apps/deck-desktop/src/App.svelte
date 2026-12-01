@@ -116,7 +116,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: 14px var(--space-6);
+    padding: var(--space-header) var(--space-6);
   }
   header strong {
     font-size: var(--fs-15);
@@ -126,7 +126,7 @@
     flex: 1;
   }
   .pill {
-    padding: 3px 9px;
+    padding: var(--space-tight) var(--space-pill);
     border-radius: 999px;
     background: var(--amber);
     color: var(--on-amber);
@@ -170,7 +170,7 @@
   }
   .pad {
     margin: 0;
-    padding: 28px;
+    padding: var(--space-empty);
   }
   /* Takes what the window leaves; beyond that it scrolls. */
   .list {

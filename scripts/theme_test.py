@@ -117,6 +117,21 @@ class ThemeTest(unittest.TestCase):
             (root / theme.CSS_THEME).unlink()
             self.assertTrue(theme.check(root)[0].startswith("theme:"))
 
+    def test_spaces_must_be_variables(self):
+        text = """<style>
+  /* padding: 9px; in a comment counts nothing */
+  .a { padding: var(--space-1) var(--space-2); gap: calc(4px * var(--scale)); }
+  .b { margin: 0; border: 1px solid; width: 12px; }
+  .c {
+    padding: 3px 9px;
+  }
+  .d { gap: var(--space-1) 2px; }
+</style>"""
+        found = theme.plain_spaces(text, "x.svelte")
+        self.assertEqual(len(found), 2, found)
+        self.assertTrue(found[0].startswith("x.svelte:6: padding: 3px 9px"))
+        self.assertTrue(found[1].startswith("x.svelte:8: gap:"))
+
     def test_the_repository_passes(self):
         self.assertEqual(theme.check(), [])
 

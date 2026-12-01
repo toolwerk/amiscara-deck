@@ -126,7 +126,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
-    padding: var(--space-6) var(--space-6) 20px;
+    padding: var(--space-6) var(--space-6) var(--space-wide);
   }
   h2 {
     margin: 0 0 var(--space-2) var(--space-1);
@@ -151,8 +151,8 @@
   .segments {
     flex: 1;
     display: flex;
-    gap: 2px;
-    padding: 2px;
+    gap: var(--space-hair);
+    padding: var(--space-hair);
     background: var(--inset);
     border: 1px solid var(--line);
     border-radius: var(--radius-box);

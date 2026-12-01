@@ -146,7 +146,7 @@
   .words {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-hair);
   }
   .label {
     font-size: var(--fs-13);

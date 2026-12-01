@@ -233,7 +233,7 @@
     overflow: auto;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-header);
     padding: var(--space-6);
     background: var(--card);
     border-left: 1px solid var(--line);

@@ -41,12 +41,20 @@
   --radius-card: 10px;
   --radius-box: 8px;
   --radius-segment: 7px;
+  /* Spaces, from the paddings and spacings of the Mac views. Components use
+     only these (scripts/theme.py check finds a plain px value). */
+  --space-hair: 2px;
+  --space-tight: 3px;
   --space-1: 4px;
   --space-2: 6px;
   --space-3: 8px;
   --space-4: 10px;
   --space-5: 12px;
   --space-6: 16px;
+  --space-pill: 9px;
+  --space-header: 14px;
+  --space-wide: 20px;
+  --space-empty: 28px;
   /* Buttons that answer: as high as on the Mac. */
   --button-height: calc(44px * var(--scale));
 }

@@ -3,13 +3,18 @@
 
   python3 scripts/theme.py check   exit 1 if a color of Views/Theme.swift or a
                                    step of Model/TextSize.swift differs from
-                                   apps/deck-desktop (theme.css, textSize.svelte.ts)
+                                   apps/deck-desktop (theme.css, textSize.svelte.ts),
+                                   or a component sets a space in plain px
 
 The Mac files are the source. Each color of `Theme` is a CSS variable with the
 name in kebab case (`onTeal` is `--on-teal`): `Color.adaptive(light:, dark:)`
 has its light value in `:root` and its dark value in the block
 `@media (prefers-color-scheme: dark)`, `Color(hex:)` is the same in both and
 has no dark value of its own.
+
+Spaces (padding, margin, gap) of the components and style.css come only from
+the variables of theme.css: a plain `12px` there is an error, `var(--space-5)`
+and `calc(…)` are not.
 
 Only the standard library, like i18n.py.
 """
@@ -22,6 +27,7 @@ SWIFT_THEME = "apps/AmiscaraDeck/AmiscaraDeck/Views/Theme.swift"
 SWIFT_TEXT_SIZE = "apps/AmiscaraDeck/AmiscaraDeck/Model/TextSize.swift"
 CSS_THEME = "apps/deck-desktop/src/theme.css"
 TS_TEXT_SIZE = "apps/deck-desktop/src/textSize.svelte.ts"
+DESKTOP_SRC = "apps/deck-desktop/src"
 
 ADAPTIVE = re.compile(
     r"static\s+let\s+(\w+)\s*=\s*Color\.adaptive\(\s*light:\s*0x([0-9A-Fa-f]{6})\s*,\s*dark:\s*0x([0-9A-Fa-f]{6})\s*\)"
@@ -84,6 +90,39 @@ def ts_scales(text):
     return {k: float(v) for k, v in TS_SCALE.findall(m.group(1))} if m else {}
 
 
+SPACING = re.compile(r"(?<![\w-])((?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+)?)\s*:\s*([^;{}]+);")
+PLAIN_PX = re.compile(r"(?<![\w.-])\d*\.?\d+px\b")
+
+
+def _without_calls(value):
+    """The value without `var(…)` and `calc(…)`, nested ones included."""
+    out, depth = [], 0
+    i = 0
+    while i < len(value):
+        m = re.match(r"(var|calc)\(", value[i:])
+        if m and depth == 0:
+            depth, i = 1, i + len(m.group(0))
+            continue
+        c = value[i]
+        if depth:
+            depth += {"(": 1, ")": -1}.get(c, 0)
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def plain_spaces(text, rel):
+    """One line per space in plain px, outside comments."""
+    text = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+    out = []
+    for m in SPACING.finditer(text):
+        if PLAIN_PX.search(_without_calls(m.group(2))):
+            line = text.count("\n", 0, m.start()) + 1
+            out.append(f"{rel}:{line}: {m.group(1)}: {m.group(2).strip()} is not a variable of theme.css")
+    return out
+
+
 def problems(swift_theme, css, swift_size, ts_size):
     out = []
     colors = swift_colors(swift_theme)
@@ -126,7 +165,12 @@ def check(root=ROOT):
         return (root / rel).read_text(encoding="utf-8")
 
     try:
-        return problems(read(SWIFT_THEME), read(CSS_THEME), read(SWIFT_TEXT_SIZE), read(TS_TEXT_SIZE))
+        found = problems(read(SWIFT_THEME), read(CSS_THEME), read(SWIFT_TEXT_SIZE), read(TS_TEXT_SIZE))
+        src = root / DESKTOP_SRC
+        for path in sorted(list(src.glob("*.svelte")) + [src / "style.css"]):
+            if path.exists():
+                found += plain_spaces(path.read_text(encoding="utf-8"), path.relative_to(root).as_posix())
+        return found
     except OSError as e:
         return [f"theme: {e}"]
 

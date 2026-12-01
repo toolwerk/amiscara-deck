@@ -37,8 +37,8 @@
   }
   .segments {
     display: flex;
-    gap: 2px;
-    padding: 3px;
+    gap: var(--space-hair);
+    padding: var(--space-tight);
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--radius-card);

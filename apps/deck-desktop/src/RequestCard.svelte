@@ -139,7 +139,7 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    gap: 2px;
+    gap: var(--space-hair);
     min-height: 44px;
     padding: var(--space-1) 0 0;
     border: none;
