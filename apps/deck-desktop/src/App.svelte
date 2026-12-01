@@ -1,135 +1,210 @@
 <script lang="ts">
+  // The panel at the symbol in the tray, as on the Mac (`Views/PanelView.swift`):
+  // header with the waiting ones, the switch for approvals, a card per agent,
+  // today's cost and a footer. The window takes the size of its content.
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { t } from "./i18n";
-  import AgentLine from "./AgentLine.svelte";
-  import RequestCard from "./RequestCard.svelte";
-  import { deck, follow, openMain } from "./store.svelte";
+  import { plural, t } from "./i18n";
+  import AgentCard from "./AgentCard.svelte";
+  import ModeSwitch from "./ModeSwitch.svelte";
+  import { costAmount } from "./deck";
+  import { hooks, installHooks, refreshHooks } from "./hooks.svelte";
+  import { deck, follow, openMain, openSettings, quit } from "./store.svelte";
+  import { fitWindow } from "./fit.svelte";
 
-  onMount(follow);
+  /// The width at the normal text size; it grows with the text.
+  const WIDTH = 380;
+  /// The panel grows with its content up to here, then the list scrolls.
+  const MAX_HEIGHT = 760;
 
-  /// Whether Claude Code reports to Deck: "installed", "missing" or "unknown".
-  let hooks = $state("unknown");
-  let installing = $state(false);
-  let hooksError = $state<string | null>(null);
+  let now = $state(Date.now());
   onMount(() => {
-    invoke<string>("hooks_state").then((s) => (hooks = s));
+    const stop = follow();
+    const clock = setInterval(() => (now = Date.now()), 10_000);
+    return () => {
+      stop();
+      clearInterval(clock);
+    };
   });
 
-  async function installHooks() {
-    installing = true;
-    try {
-      await invoke("install_hooks");
-      hooksError = null;
-      hooks = await invoke<string>("hooks_state");
-    } catch (e) {
-      hooksError = String(e);
-    } finally {
-      installing = false;
-    }
+  // Again on every opening: the settings may have connected it meanwhile.
+  onMount(refreshHooks);
+
+  // The window follows the content and the text size.
+  let panel: HTMLElement | undefined = $state();
+  $effect(() => {
+    if (panel) return fitWindow(panel, WIDTH, MAX_HEIGHT);
+  });
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key === "Escape") invoke("hide_panel").catch(() => {});
   }
 
-  const waiting = $derived(
-    deck.view?.agents.filter((a) => a.request?.state === "held").length ?? 0,
-  );
+  const agents = $derived(deck.view?.agents ?? []);
+  const waiting = $derived(agents.filter((a) => a.status === "blocked").length);
+  const today = $derived(deck.view?.today_micro_usd ?? null);
 </script>
 
-<main>
+<svelte:window onkeydown={onKey} onfocus={refreshHooks} />
+
+<main bind:this={panel}>
   <header>
     <strong>Amiscara Deck</strong>
+    <span class="spacer"></span>
+    {#if waiting > 0}
+      <span class="pill">{t("{n} waiting", { n: waiting })}</span>
+    {/if}
     {#if deck.view?.connected}
-      <span class="count" class:hot={waiting > 0}>
-        {waiting > 0 ? t("{n} waiting", { n: waiting }) : t("Nobody is waiting.")}
-      </span>
+      <span class="count">{plural("{n} agent", "{n} agents", agents.length)}</span>
     {/if}
   </header>
+  <hr />
+  <div class="mode"><ModeSwitch /></div>
 
-  {#if hooks === "missing"}
+  {#if hooks.state === "missing"}
     <div class="setup">
       <p>{t("Claude Code does not report to Deck yet.")}</p>
-      <button class="allow" disabled={installing} onclick={installHooks}>{t("Connect Claude Code")}</button>
-      {#if hooksError}
-        <p class="warn">{hooksError}</p>
+      <button class="primary" disabled={hooks.installing} onclick={installHooks}>{t("Connect Claude Code")}</button>
+      {#if hooks.error}
+        <p class="warn">{hooks.error}</p>
       {/if}
     </div>
   {/if}
 
   {#if deck.view === null}
-    <p class="note">{t("Connecting to the daemon …")}</p>
+    <p class="note pad">{t("Connecting to the daemon …")}</p>
   {:else if !deck.view.connected}
-    <p class="note warn">{deck.view.problem}</p>
-  {:else if deck.view.agents.length === 0}
-    <p class="note">{t("No agent yet. Start Claude Code in a terminal.")}</p>
+    <p class="note pad">{deck.view.problem}</p>
+  {:else if agents.length === 0}
+    <p class="note pad">{t("No agent yet. Start Claude Code in a terminal.")}</p>
   {:else}
-    <ul>
-      {#each deck.view.agents as a (a.id)}
-        <li class="agent" class:held={a.request?.state === "held"}>
-          <AgentLine agent={a} />
-          {#if a.request}
-            <RequestCard request={a.request} />
-          {/if}
-        </li>
+    <div class="list">
+      {#each agents as a (a.id)}
+        <AgentCard agent={a} {now} />
       {/each}
-    </ul>
+    </div>
   {/if}
   {#if deck.error}
-    <p class="note warn">{deck.error}</p>
+    <p class="error">{deck.error}</p>
   {/if}
+
+  {#if today !== null && today > 0}
+    <hr />
+    <div class="cost" title={t("Estimate of Claude Code, not a billed amount.")}>
+      {t("Today ≈ {amount}", { amount: costAmount(today) })}
+    </div>
+  {/if}
+  <hr />
   <footer>
-    <button class="link" onclick={openMain}>{t("Open main window")}</button>
+    <button class="plain secondary-text" onclick={openSettings}>{t("Settings")}</button>
+    <span class="spacer"></span>
+    <button class="plain" onclick={openMain}>{t("Open window")}</button>
+    <button class="plain secondary-text" onclick={quit}>{t("Quit")}</button>
   </footer>
 </main>
 
 <style>
+  /* Never higher than the window may get (fitWindow sets the limit from the
+     screen, never from the window): the list scrolls inside, header and
+     footer stay. */
   main {
-    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    max-height: 760px;
   }
   header {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 10px;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-header) var(--space-6);
   }
-  .count {
-    color: var(--muted);
-  }
-  .count.hot {
-    color: var(--wait);
+  header strong {
+    font-size: var(--fs-15);
     font-weight: 600;
   }
-  ul {
-    list-style: none;
+  .spacer {
+    flex: 1;
+  }
+  .pill {
+    padding: var(--space-tight) var(--space-pill);
+    border-radius: 999px;
+    background: var(--amber);
+    color: var(--on-amber);
+    font-size: var(--fs-12);
+    font-weight: 600;
+  }
+  .count {
+    font-size: var(--fs-12);
+    color: var(--secondary);
+  }
+  hr {
+    flex: none;
+    width: 100%;
     margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 8px;
+    border: none;
+    border-top: 1px solid var(--line);
   }
-  .agent {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 8px 10px;
-  }
-  .agent.held {
-    border-color: var(--wait);
+  .mode {
+    padding: var(--space-4) var(--space-5) 0;
   }
   .setup {
+    margin: var(--space-3) var(--space-5) 0;
+    padding: var(--space-5);
     background: var(--card);
-    border: 1px solid var(--accent);
-    border-radius: 10px;
-    padding: 8px 10px;
-    margin-bottom: 10px;
+    border: 1px solid var(--teal);
+    border-radius: var(--radius-card);
   }
   .setup p {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-3);
+  }
+  .setup button {
+    width: 100%;
+  }
+  hr,
+  header,
+  footer,
+  .mode,
+  .setup,
+  .cost {
+    flex-shrink: 0;
+  }
+  .pad {
+    margin: 0;
+    padding: var(--space-empty);
+  }
+  /* Takes what the window leaves; beyond that it scrolls. */
+  .list {
+    flex: 0 1 auto;
+    min-height: calc(76px * var(--scale));
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+  }
+  .error {
+    margin: 0;
+    padding: 0 var(--space-6) var(--space-3);
+    font-size: var(--fs-12);
+    color: var(--error);
+  }
+  .cost {
+    padding: var(--space-3) var(--space-6);
+    font-size: var(--fs-12);
+    color: var(--secondary);
   }
   footer {
-    margin-top: 12px;
-    text-align: center;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    height: var(--button-height);
+    padding: 0 var(--space-6);
   }
-  .link {
-    border: none;
-    background: none;
-    color: var(--accent);
+  footer button {
+    font-size: var(--fs-13);
+  }
+  .secondary-text {
+    color: var(--secondary);
   }
 </style>

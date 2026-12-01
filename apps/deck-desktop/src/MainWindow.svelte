@@ -1,10 +1,13 @@
 <script lang="ts">
-  // The main window: agents in a grid with a status filter, and a column with
-  // the details of the selected one (request, last task, key figures, history).
+  // The main window, as on the Mac (`Views/MainWindowView.swift`): whole agent
+  // cards in a grid with a status filter, and a column with the details of
+  // the selected one (request, last task, key figures, history).
   import { onMount } from "svelte";
   import { t } from "./i18n";
-  import AgentLine from "./AgentLine.svelte";
+  import AgentCard from "./AgentCard.svelte";
+  import ContextBar from "./ContextBar.svelte";
   import RequestCard from "./RequestCard.svelte";
+  import StatusDot from "./StatusDot.svelte";
   import {
     type Filter,
     contextFill,
@@ -16,9 +19,11 @@
     historyText,
     matches,
     relativeShort,
+    statusColor,
     statusText,
   } from "./deck";
   import { deck, follow } from "./store.svelte";
+  import { choose, larger, smaller, textSize } from "./textSize.svelte";
 
   let filter = $state<Filter>("all");
   let selection = $state<string | null>(null);
@@ -33,16 +38,26 @@
     };
   });
 
+  /// Ctrl+ (Cmd+ on a Mac keyboard) and Ctrl- change the text size, Ctrl0
+  /// goes back to normal.
+  function onKey(e: KeyboardEvent) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.key === "+" || e.key === "=") choose(larger(textSize.current));
+    else if (e.key === "-") choose(smaller(textSize.current));
+    else if (e.key === "0") choose("normal");
+    else return;
+    e.preventDefault();
+  }
+
   const all = $derived(deck.view?.agents ?? []);
   const shown = $derived(all.filter((a) => matches(filter, a.status)));
   // The selection stays on its agent while the list reorders; only when it
   // leaves the list does the first one take its place.
-  $effect(() => {
-    if (!shown.some((a) => a.id === selection)) selection = shown[0]?.id ?? null;
-  });
-  const selected = $derived(shown.find((a) => a.id === selection) ?? null);
+  const selected = $derived(shown.find((a) => a.id === selection) ?? shown[0] ?? null);
   const today = $derived(deck.view?.today_micro_usd ?? null);
 </script>
+
+<svelte:window onkeydown={onKey} />
 
 <div class="window">
   <section class="list">
@@ -62,7 +77,7 @@
     {#if deck.view === null}
       <p class="empty note">{t("Connecting to the daemon …")}</p>
     {:else if !deck.view.connected}
-      <p class="empty note warn">{deck.view.problem}</p>
+      <p class="empty note">{deck.view.problem}</p>
     {:else if shown.length === 0}
       <p class="empty note">
         {all.length === 0
@@ -72,68 +87,72 @@
     {:else}
       <div class="grid">
         {#each shown as a (a.id)}
-          <button
-            class="card"
-            class:selected={a.id === selected?.id}
-            class:held={a.request?.state === "held"}
-            onclick={() => (selection = a.id)}
-          >
-            <AgentLine agent={a} />
-          </button>
+          <!-- A click anywhere on the card selects it; its buttons keep their own work. -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div class="cell" onclick={() => (selection = a.id)} onfocusin={() => (selection = a.id)}>
+            <AgentCard agent={a} {now} selected={a.id === selected?.id} />
+          </div>
         {/each}
       </div>
     {/if}
     {#if deck.error}
-      <p class="note warn pad">{deck.error}</p>
+      <p class="error">{deck.error}</p>
     {/if}
   </section>
 
   {#if selected}
     {@const a = selected}
+    {@const fill = contextFill(a)}
     <aside>
       <div class="head">
-        <span class="dot {a.status}"></span>
+        <StatusDot status={a.status} inTerminal={a.request?.state === "passed_through"} />
         <strong>{displayName(a)}</strong>
         <span class="spacer"></span>
-        <span class="muted">{statusText(a.status)}</span>
+        <span class="state" style="color: {statusColor(a.status)}">{statusText(a.status)}</span>
       </div>
       {#if a.branch}
         <div class="muted">{a.branch}</div>
       {/if}
       {#if a.request}
-        <RequestCard request={a.request} tall />
+        <RequestCard request={a.request} />
       {/if}
       {#if a.last_prompt}
-        <h3>{t("Last task")}</h3>
-        <p class="prompt">{a.last_prompt}</p>
+        <div class="section">
+          <h3>{t("Last task")}</h3>
+          <p class="prompt">{a.last_prompt}</p>
+        </div>
       {/if}
-      <h3>{t("Key figures")}</h3>
-      <dl>
-        <dt>{t("Context")}</dt>
-        <dd>{contextText(a) ?? t("unknown")}</dd>
-        <dt>{t("Turns")}</dt>
-        <dd>{a.turns ?? t("unknown")}</dd>
-        <dt>{t("Subagents")}</dt>
-        <dd>{a.subagents}</dd>
-        <dt>{t("Cost (estimate)")}</dt>
-        <dd>{a.cost_micro_usd !== null ? costAmount(a.cost_micro_usd) : t("unknown")}</dd>
-      </dl>
-      {#if contextFill(a) !== null}
-        <div class="bar"><div style="width: {(contextFill(a) ?? 0) * 100}%"></div></div>
-      {/if}
-      <h3>{t("History")}</h3>
-      {#if a.history.length === 0}
-        <p class="muted">{t("Nothing recorded yet.")}</p>
-      {:else}
-        <ol>
-          {#each [...a.history].reverse() as entry}
-            <li>
-              <span class="when">{relativeShort(entry.at_ms, now)}</span>
-              <span>{historyText(entry.event)}</span>
-            </li>
-          {/each}
-        </ol>
-      {/if}
+      <div class="section">
+        <h3>{t("Key figures")}</h3>
+        <dl>
+          <dt>{t("Context")}</dt>
+          <dd>{contextText(a) ?? t("unknown")}</dd>
+          <dt>{t("Turns")}</dt>
+          <dd>{a.turns ?? t("unknown")}</dd>
+          <dt>{t("Subagents")}</dt>
+          <dd>{a.subagents}</dd>
+          <dt>{t("Cost (estimate)")}</dt>
+          <dd>{a.cost_micro_usd !== null ? costAmount(a.cost_micro_usd) : t("unknown")}</dd>
+        </dl>
+        {#if fill !== null}
+          <ContextBar {fill} />
+        {/if}
+      </div>
+      <div class="section">
+        <h3>{t("History")}</h3>
+        {#if a.history.length === 0}
+          <p class="muted">{t("Nothing recorded yet.")}</p>
+        {:else}
+          <ol>
+            {#each [...a.history].reverse() as entry}
+              <li>
+                <span class="when">{relativeShort(entry.at_ms, now)}</span>
+                <span class="what">{historyText(entry.event)}</span>
+              </li>
+            {/each}
+          </ol>
+        {/if}
+      </div>
     </aside>
   {/if}
 </div>
@@ -142,6 +161,8 @@
   .window {
     display: flex;
     height: 100vh;
+    min-width: calc(760px * var(--scale));
+    background: var(--background);
   }
   .list {
     flex: 1;
@@ -151,20 +172,23 @@
   }
   nav {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
     align-items: center;
-    padding: 10px 16px;
+    padding: var(--space-4) var(--space-6);
     border-bottom: 1px solid var(--line);
   }
   .chip {
+    padding: var(--space-1) var(--space-4);
+    border: none;
     border-radius: 999px;
-    padding: 3px 10px;
-    font-size: 12px;
+    background: var(--card);
+    color: var(--text);
+    font-size: var(--fs-12);
+    white-space: nowrap;
   }
   .chip.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
+    background: var(--teal);
+    color: var(--on-teal);
     font-weight: 600;
   }
   .spacer {
@@ -172,104 +196,129 @@
   }
   .cost,
   .muted {
-    color: var(--muted);
-    font-size: 12px;
+    color: var(--secondary);
+    font-size: var(--fs-12);
+  }
+  .cost {
+    white-space: nowrap;
+  }
+  .muted {
+    margin: 0;
   }
   .empty {
     margin: auto;
   }
-  .pad {
-    padding: 0 16px;
+  .error {
+    margin: 0;
+    padding: 0 var(--space-6) var(--space-3);
+    font-size: var(--fs-12);
+    color: var(--error);
   }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 12px;
-    padding: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(calc(300px * var(--scale)), 1fr));
+    gap: var(--space-5);
+    padding: var(--space-6);
     overflow: auto;
     align-content: start;
+    align-items: start;
   }
-  .card {
-    text-align: left;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 8px 10px;
+  .cell {
     min-width: 0;
-  }
-  .card.held {
-    border-color: var(--wait);
-  }
-  .card.selected {
-    outline: 2px solid var(--accent);
-    outline-offset: -1px;
+    cursor: default;
   }
   aside {
-    width: 340px;
+    width: calc(340px * var(--scale));
     flex: none;
     overflow: auto;
-    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-header);
+    padding: var(--space-6);
     background: var(--card);
     border-left: 1px solid var(--line);
   }
   .head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 15px;
+    gap: var(--space-3);
+  }
+  .head strong {
+    font-size: var(--fs-16);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .state {
+    font-size: var(--fs-12);
+    white-space: nowrap;
+  }
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
   }
   h3 {
-    margin: 16px 0 6px;
-    font-size: 11px;
-    color: var(--muted);
+    margin: 0;
+    font-size: var(--fs-11);
+    font-weight: 600;
+    color: var(--secondary);
   }
   .prompt {
     margin: 0;
+    font-size: var(--fs-13);
     white-space: pre-wrap;
     word-break: break-word;
-    max-height: 10em;
-    overflow: auto;
+    display: -webkit-box;
+    -webkit-line-clamp: 8;
+    line-clamp: 8;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     user-select: text;
   }
   dl {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 6px;
+    gap: var(--space-2);
     margin: 0;
-    font-size: 12px;
+    font-size: var(--fs-12);
   }
   dt {
-    color: var(--muted);
+    color: var(--secondary);
   }
   dd {
     margin: 0;
     font-weight: 500;
-  }
-  .bar {
-    margin-top: 8px;
-    height: 4px;
-    background: var(--line);
-    border-radius: 2px;
-  }
-  .bar div {
-    height: 100%;
-    background: var(--accent);
-    border-radius: 2px;
+    text-align: right;
   }
   ol {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 4px;
-    font-size: 12px;
+    gap: var(--space-1);
+  }
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
   }
   .when {
-    display: inline-block;
-    width: 48px;
+    flex: none;
+    width: calc(48px * var(--scale));
     text-align: right;
-    margin-right: 8px;
-    color: var(--muted);
+    font-size: var(--fs-11);
+    color: var(--secondary);
     font-variant-numeric: tabular-nums;
+  }
+  .what {
+    font-size: var(--fs-12);
+    color: var(--tertiary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 </style>

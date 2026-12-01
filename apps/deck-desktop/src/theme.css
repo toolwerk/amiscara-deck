@@ -1,0 +1,82 @@
+/* The look of the Mac app (apps/AmiscaraDeck/AmiscaraDeck/Views/Theme.swift):
+   every color of `Theme` as --<name>, light here, dark below. Fixed colors
+   (on-teal, on-amber) are the same in both. `scripts/theme.py check` compares
+   this file with Theme.swift, so a change goes into both. */
+:root {
+  color-scheme: light dark;
+
+  --background: #f4f6f6;
+  --card: #ffffff;
+  --inset: #ebeff0;
+  --line: #d9dfe0;
+  --control: #b9c2c4;
+  --text: #15191a;
+  --secondary: #4f5b5e;
+  --tertiary: #2e3a3d;
+
+  /* Actions. */
+  --teal: #16b58f;
+  --on-teal: #15191a;
+
+  /* States. Each has its own shape as well (StatusDot), so color is never alone. */
+  --working: #0a6fd6;
+  --waiting: #b86a00;
+  --done: #1e8e3e;
+  --error: #d1281d;
+  --idle: #6b777a;
+  /* Amber of the badge and the waiting border, brighter than the text amber. */
+  --amber: #e58a00;
+  --on-amber: #15191a;
+
+  /* The share of the normal text size (textSize.ts); everything that holds
+     text grows with it. */
+  --scale: 1;
+  --fs-11: calc(11px * var(--scale));
+  --fs-12: calc(12px * var(--scale));
+  --fs-13: calc(13px * var(--scale));
+  --fs-14: calc(14px * var(--scale));
+  --fs-15: calc(15px * var(--scale));
+  --fs-16: calc(16px * var(--scale));
+
+  --radius-card: 10px;
+  --radius-box: 8px;
+  --radius-segment: 7px;
+  /* Spaces, from the paddings and spacings of the Mac views. Components use
+     only these (scripts/theme.py check finds a plain px value). */
+  --space-hair: 2px;
+  --space-tight: 3px;
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-pill: 9px;
+  --space-header: 14px;
+  --space-wide: 20px;
+  --space-empty: 28px;
+  /* Buttons that answer: as high as on the Mac. */
+  --button-height: calc(44px * var(--scale));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #15191a;
+    --card: #1c2122;
+    --inset: #15191a;
+    --line: #2c3335;
+    --control: #3d4649;
+    --text: #e6eaeb;
+    --secondary: #98a2a5;
+    --tertiary: #c5cdcf;
+
+    --teal: #2fd1a5;
+
+    --working: #409cff;
+    --waiting: #ff9f0a;
+    --done: #30d158;
+    --error: #ff6961;
+    --idle: #98a2a5;
+    --amber: #ff9f0a;
+  }
+}
