@@ -100,8 +100,10 @@ def small_svg(size):
 def snapped_svg(size):
     """app-icon.svg at `size` pixels, every rectangle on whole pixels.
 
-    Position and size of a rectangle are rounded each, so the four tiles
-    stay the same size. The outline keeps the full canvas."""
+    Rectangles of the same size (the three panes, the four tiles) keep the
+    same size and the same distance to each other: the first one along an
+    axis is rounded, each next one sits the rounded step further on. The
+    outline keeps the full canvas."""
     ns = "{http://www.w3.org/2000/svg}"
     root = ET.parse(SOURCE).getroot()
     scale = size / float(root.get("width"))
@@ -109,19 +111,37 @@ def snapped_svg(size):
         f'<stop offset="{s.get("offset")}" stop-color="{s.get("stop-color")}"/>'
         for s in root.iter(f"{ns}stop")
     )
-    rects = []
-    for r in root.iter(f"{ns}rect"):
-        x, y = (round(float(r.get(k, "0")) * scale) for k in ("x", "y"))
-        w, h = (round(float(r.get(k)) * scale) for k in ("width", "height"))
-        rx = float(r.get("rx", "0")) * scale
-        rects.append(
-            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx:.3f}" fill="{r.get("fill")}"/>'
-        )
+    source = [
+        {k: float(r.get(k, "0")) for k in ("x", "y", "width", "height", "rx")} | {"fill": r.get("fill")}
+        for r in root.iter(f"{ns}rect")
+    ]
+    snapped = {}
+    for axis in ("x", "y"):
+        groups = {}
+        for i, r in enumerate(source):
+            groups.setdefault((r["width"], r["height"]), []).append(i)
+        for members in groups.values():
+            previous = None
+            for i in sorted(members, key=lambda i: source[i][axis]):
+                value = source[i][axis]
+                if previous is None:
+                    pos = round(value * scale)
+                elif value == source[previous][axis]:
+                    pos = snapped[previous, axis]
+                else:
+                    pos = snapped[previous, axis] + round((value - source[previous][axis]) * scale)
+                snapped[i, axis] = pos
+                previous = i
+    rects = "".join(
+        f'<rect x="{snapped[i, "x"]}" y="{snapped[i, "y"]}" width="{round(r["width"] * scale)}" '
+        f'height="{round(r["height"] * scale)}" rx="{r["rx"] * scale:.3f}" fill="{r["fill"]}"/>'
+        for i, r in enumerate(source)
+    )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" '
         f'width="{size}" height="{size}">'
         f'<defs><linearGradient id="background" x1="0" y1="0" x2="0" y2="1">{stops}'
-        f"</linearGradient></defs>{''.join(rects)}</svg>"
+        f"</linearGradient></defs>{rects}</svg>"
     )
 
 

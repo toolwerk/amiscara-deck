@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for app-icon.py and the icons it wrote: python3 scripts/app_icon_test.py"""
 import importlib.util
+import os
 import re
 import shutil
 import struct
@@ -118,6 +119,8 @@ class Grid(unittest.TestCase):
             tiles = [r for r in rects if r[4] in (ai.TILE, ai.AMBER)]
             self.assertEqual(len(tiles), 4)
             self.assertEqual(len({(r[2], r[3]) for r in tiles}), 1, size)
+            xs, ys = sorted({r[0] for r in tiles}), sorted({r[1] for r in tiles})
+            self.assertEqual(xs[1] - xs[0], ys[1] - ys[0], f"{size} px: gaps differ")
             if size in ai.SMALL:
                 # The outline has no x and y; what is left is the front pane and four tiles.
                 self.assertEqual([r[4] for r in rects if r[4] not in (ai.TILE, ai.AMBER)], [ai.FRONT], size)
@@ -143,7 +146,10 @@ class Grid(unittest.TestCase):
                     self.assertEqual(pixel(image, *outer), hex_rgb(pane[4]), f"{size} px {outer}")
 
 
+# Byte for byte only with the librsvg and cairo the files were made with, so
+# not in CI: run it here after changing the source or the script.
 @unittest.skipUnless(shutil.which("rsvg-convert"), "needs rsvg-convert")
+@unittest.skipIf(os.environ.get("CI"), "CI renders with another librsvg")
 class Build(unittest.TestCase):
     def test_checked_in_files_match_the_source(self):
         self.assertEqual(ai.main(["app-icon.py", "--check"]), 0)
