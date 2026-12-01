@@ -25,6 +25,7 @@ ictool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executable
 app=/Applications/AmiscaraDeck.app
 mkdir -p "$out"
 tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT INT TERM
 
 # 1. ictool
 git -C "$root" archive "$before" "$icon" | tar -x -C "$tmp"
@@ -42,6 +43,11 @@ done
 cat "$out/mac-icon-vergleich.txt"
 
 # 2. Finder
+console=$(stat -f%Su /dev/console)
+if [ "$console" != "$(id -un)" ]; then
+    echo "The console belongs to $console, not to $(id -un): no Finder pictures without that session, nothing changed." >&2
+    exit 1
+fi
 if [ -e "$app" ]; then
     echo "$app is there already; no Finder pictures, nothing changed." >&2
     exit 1

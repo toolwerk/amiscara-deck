@@ -18,4 +18,4 @@ fi
 rm -rf "$tmp"
 say "appearance (System Events): $(osascript -e 'tell application "System Events" to tell appearance preferences to get dark mode' 2>&1)"
 say "Finder scripting: $(osascript -e 'tell application "Finder" to get name of startup disk' 2>&1)"
-say "existing app in /Applications: $([ -e '/Applications/Amiscara Deck.app' ] && echo yes || echo no)"
+say "existing app in /Applications: $([ -e /Applications/AmiscaraDeck.app ] && echo yes || echo no)"
