@@ -423,7 +423,10 @@ async fn follow(
                     tokio::select! {
                         msg = client.next() => match msg {
                             Ok(msg) => {
-                                if matches!(msg, DaemonMessage::SettingsChanged(_)) {
+                                // Only the confirmation of the last change ends it.
+                                if let DaemonMessage::SettingsChanged(s) = &msg
+                                    && sent.as_ref() == Some(s)
+                                {
                                     sent = None;
                                 }
                                 publish(&app, view(&client));
@@ -529,17 +532,24 @@ fn show(app: &AppHandle, label: &str) {
 #[derive(Default)]
 struct PanelClock(
     Mutex<(Option<Instant>, Option<Instant>)>,
-    Mutex<Option<PhysicalPosition<f64>>>,
+    Mutex<Option<Anchor>>,
 );
 
+/// Where the panel was opened: the click on the symbol, or the pointer.
+#[derive(Clone, Copy)]
+struct Anchor {
+    point: PhysicalPosition<f64>,
+    click: bool,
+}
+
 impl PanelClock {
-    fn set_anchor(&self, click: Option<PhysicalPosition<f64>>) {
+    fn set_anchor(&self, anchor: Option<Anchor>) {
         if let Ok(mut a) = self.1.lock() {
-            *a = click;
+            *a = anchor;
         }
     }
 
-    fn anchor(&self) -> Option<PhysicalPosition<f64>> {
+    fn anchor(&self) -> Option<Anchor> {
         self.1.lock().ok().and_then(|a| *a)
     }
 
@@ -596,10 +606,8 @@ fn panel_place(
 /// On Windows above the click on the symbol, elsewhere at the top right of the
 /// screen under the pointer. Nothing when the system does not tell; Wayland
 /// places windows itself.
-fn place_panel(app: &AppHandle, panel: &WebviewWindow, click: Option<PhysicalPosition<f64>>) {
-    let Some(point) = click.or_else(|| app.cursor_position().ok()) else {
-        return;
-    };
+fn place_panel(app: &AppHandle, panel: &WebviewWindow, anchor: Anchor) {
+    let point = anchor.point;
     let Ok(Some(monitor)) = app.monitor_from_point(point.x, point.y) else {
         return;
     };
@@ -618,9 +626,7 @@ fn place_panel(app: &AppHandle, panel: &WebviewWindow, click: Option<PhysicalPos
         ),
         (to_i32(size.width), to_i32(size.height)),
         margin,
-        click
-            .filter(|_| cfg!(windows))
-            .map(|c| (c.x.round() as i32, c.y.round() as i32)),
+        (anchor.click && cfg!(windows)).then(|| (point.x.round() as i32, point.y.round() as i32)),
     );
     let _ = panel.set_position(PhysicalPosition::new(x, y));
 }
@@ -630,8 +636,18 @@ fn open_panel(app: &AppHandle, click: Option<PhysicalPosition<f64>>) {
     let Some(w) = window(app, "panel") else {
         return;
     };
-    app.state::<PanelClock>().set_anchor(click);
-    place_panel(app, &w, click);
+    // The screen it opens on stays its screen until it opens again.
+    let anchor = match click {
+        Some(point) => Some(Anchor { point, click: true }),
+        None => app.cursor_position().ok().map(|point| Anchor {
+            point,
+            click: false,
+        }),
+    };
+    app.state::<PanelClock>().set_anchor(anchor);
+    if let Some(anchor) = anchor {
+        place_panel(app, &w, anchor);
+    }
     app.state::<PanelClock>().shown();
     show(app, "panel");
 }
@@ -738,8 +754,8 @@ fn main() {
                     tauri::WindowEvent::Resized(_) => {
                         if let Some(panel) = window(&app, "panel")
                             && panel.is_visible().unwrap_or(false)
+                            && let Some(at) = app.state::<PanelClock>().anchor()
                         {
-                            let at = app.state::<PanelClock>().anchor();
                             place_panel(&app, &panel, at);
                         }
                     }
