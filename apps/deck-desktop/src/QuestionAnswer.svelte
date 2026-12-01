@@ -15,7 +15,7 @@
     previousQuestion,
     step,
   } from "./store.svelte";
-  import { ARM_MS } from "./arm";
+  import { armed } from "./arm.svelte";
 
   let { request: r }: { request: Request } = $props();
 
@@ -25,14 +25,7 @@
   const question = $derived(r.questions[q]);
 
   // As with Allow: the answer waits a moment after the question appears.
-  let armed = $state<string | null>(null);
-  const key = $derived(`${r.id}:${q}:${deck.arm}`);
-  $effect(() => {
-    const k = key;
-    armed = null;
-    const timer = setTimeout(() => (armed = k), ARM_MS);
-    return () => clearTimeout(timer);
-  });
+  const arm = armed(() => `${r.id}:${q}:${deck.arm}`);
 </script>
 
 <div class="question">
@@ -73,7 +66,7 @@
       <button class="secondary" onclick={() => previousQuestion(r)}>{t("Back")}</button>
     {/if}
     {#if last}
-      <button class="primary" disabled={!canAnswer(r) || armed !== key} onclick={() => answerQuestion(r)}>
+      <button class="primary" disabled={!canAnswer(r) || !arm.ready} onclick={() => answerQuestion(r)}>
         {t("Answer")}
       </button>
     {:else}

@@ -2,7 +2,7 @@
   // The settings window, as on the Mac (`Views/DeckSettingsView.swift`), with
   // what the desktop app has: text size, approvals and Claude Code.
   import { onMount } from "svelte";
-  import { invoke } from "@tauri-apps/api/core";
+  import { hooks, installHooks, refreshHooks } from "./hooks.svelte";
   import { t } from "./i18n";
   import ModeSwitch from "./ModeSwitch.svelte";
   import { wait, waitLabel } from "./deck";
@@ -15,27 +15,7 @@
 
   onMount(follow);
 
-  /// Whether Claude Code reports to Deck: "installed", "missing" or "unknown".
-  let hooks = $state("unknown");
-  let installing = $state(false);
-  let hooksError = $state<string | null>(null);
-  function refreshHooks() {
-    invoke<string>("hooks_state").then((s) => (hooks = s));
-  }
   onMount(refreshHooks);
-
-  async function installHooks() {
-    installing = true;
-    try {
-      await invoke("install_hooks");
-      hooksError = null;
-      refreshHooks();
-    } catch (e) {
-      hooksError = String(e);
-    } finally {
-      installing = false;
-    }
-  }
 
   const settings = $derived(deck.view?.connected ? (deck.view.settings ?? null) : null);
   /// The slider moves at once; the daemon hears the value when it is let go.
@@ -127,12 +107,12 @@
   <section>
     <h2>Claude Code</h2>
     <div class="group">
-      <div>{hooksText(hooks)}</div>
-      {#if hooks === "missing"}
-        <button class="primary" disabled={installing} onclick={installHooks}>{t("Connect Claude Code")}</button>
+      <div>{hooksText(hooks.state)}</div>
+      {#if hooks.state === "missing"}
+        <button class="primary" disabled={hooks.installing} onclick={installHooks}>{t("Connect Claude Code")}</button>
       {/if}
-      {#if hooksError}
-        <div class="small error">{hooksError}</div>
+      {#if hooks.error}
+        <div class="small error">{hooks.error}</div>
       {/if}
     </div>
   </section>

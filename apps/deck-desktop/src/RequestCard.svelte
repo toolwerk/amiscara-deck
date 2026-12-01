@@ -17,7 +17,7 @@
     terminalHint,
   } from "./deck";
   import { answer, canAllow, deck, expand } from "./store.svelte";
-  import { ARM_MS } from "./arm";
+  import { armed } from "./arm.svelte";
 
   let { request: r }: { request: Request } = $props();
 
@@ -28,15 +28,8 @@
   /// Buttons that answer wait a moment after a request appears, opens in
   /// full, moves, after any answer and when the window comes to the front: a
   /// click meant for something else must not answer this one.
-  let armed = $state<string | null>(null);
-  const key = $derived(`${r.id}:${expanded ? 1 : 0}:${deck.arm}`);
-  $effect(() => {
-    const k = key;
-    armed = null;
-    const timer = setTimeout(() => (armed = k), ARM_MS);
-    return () => clearTimeout(timer);
-  });
-  const ready = $derived(armed === key);
+  const arm = armed(() => `${r.id}:${expanded ? 1 : 0}:${deck.arm}`);
+  const ready = $derived(arm.ready);
 </script>
 
 {#if answerable(r)}

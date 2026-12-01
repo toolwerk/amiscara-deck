@@ -8,6 +8,7 @@
   import AgentCard from "./AgentCard.svelte";
   import ModeSwitch from "./ModeSwitch.svelte";
   import { costAmount } from "./deck";
+  import { hooks, installHooks, refreshHooks } from "./hooks.svelte";
   import { deck, follow, openMain, openSettings, quit } from "./store.svelte";
   import { fitWindow } from "./fit.svelte";
 
@@ -26,28 +27,8 @@
     };
   });
 
-  /// Whether Claude Code reports to Deck: "installed", "missing" or "unknown".
-  let hooks = $state("unknown");
-  let installing = $state(false);
-  let hooksError = $state<string | null>(null);
-  function refreshHooks() {
-    invoke<string>("hooks_state").then((s) => (hooks = s));
-  }
   // Again on every opening: the settings may have connected it meanwhile.
   onMount(refreshHooks);
-
-  async function installHooks() {
-    installing = true;
-    try {
-      await invoke("install_hooks");
-      hooksError = null;
-      hooks = await invoke<string>("hooks_state");
-    } catch (e) {
-      hooksError = String(e);
-    } finally {
-      installing = false;
-    }
-  }
 
   // The window follows the content and the text size.
   let panel: HTMLElement | undefined = $state();
@@ -80,12 +61,12 @@
   <hr />
   <div class="mode"><ModeSwitch /></div>
 
-  {#if hooks === "missing"}
+  {#if hooks.state === "missing"}
     <div class="setup">
       <p>{t("Claude Code does not report to Deck yet.")}</p>
-      <button class="primary" disabled={installing} onclick={installHooks}>{t("Connect Claude Code")}</button>
-      {#if hooksError}
-        <p class="warn">{hooksError}</p>
+      <button class="primary" disabled={hooks.installing} onclick={installHooks}>{t("Connect Claude Code")}</button>
+      {#if hooks.error}
+        <p class="warn">{hooks.error}</p>
       {/if}
     </div>
   {/if}
