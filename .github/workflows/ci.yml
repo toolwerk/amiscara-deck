@@ -9,11 +9,37 @@ name: CI
 # Before approving a run from outside, read every change under .github/.
 # Pull requests use `pull_request`, never `pull_request_target`. No job uses
 # a secret.
+#
+# The runner check and the pictures run only on workflow_dispatch, each
+# target chosen on its own (ci-lin-01, ci-win-01, ci-mac-01), never for a
+# pull request.
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      # Each target on its own: a run touches only the machines chosen.
+      runner_check:
+        description: Read-only check of ci-lin-01 and ci-mac-01
+        type: boolean
+        default: false
+      pictures_packages:
+        description: Pictures of the packages, size sheet, tray (hosted)
+        type: boolean
+        default: false
+      pictures_windows:
+        description: Windows pictures on ci-win-01 (installs and uninstalls the app)
+        type: boolean
+        default: false
+      pictures_mac:
+        description: Mac renders and Finder pictures on ci-mac-01
+        type: boolean
+        default: false
+      before:
+        description: What the pictures compare with
+        type: string
+        default: origin/main
 
 permissions:
   contents: read
@@ -38,6 +64,7 @@ jobs:
       - run: python3 scripts/release-notes.py check
       - run: python3 scripts/i18n_test.py
       - run: python3 scripts/i18n.py check
+      - run: python3 scripts/app_icon_test.py
       - run: python3 appcast_test.py
         working-directory: scripts
       - run: cargo fmt --all --check
@@ -83,7 +110,8 @@ jobs:
 
   windows:
     name: Windows
-    # There is no runner of our own with Windows: hosted for everyone.
+    # Hosted for everyone. The own Windows runner (ci-win-01) only takes the
+    # pictures on request.
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -200,3 +228,114 @@ jobs:
             apps/deck-desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             apps/deck-desktop/src-tauri/target/release/bundle/deb/*.deb
           retention-days: 14
+
+  screenshot-check:
+    name: Screenshot check (${{ matrix.os }})
+    # Only on request (workflow_dispatch, write access needed), never for a
+    # pull request: it runs on the own machines in the logged-in session.
+    # Reports only; changes nothing on the machine.
+    if: github.event_name == 'workflow_dispatch' && inputs.runner_check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: Linux
+            shell: sh
+            check: sh scripts/screenshots/check-linux.sh
+          - os: macOS
+            shell: sh
+            check: sh scripts/screenshots/check-mac.sh
+    runs-on: ${{ fromJSON(format('["self-hosted","{0}"]', matrix.os)) }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ${{ matrix.check }} screenshot-check.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: screenshot-check-${{ matrix.os }}
+          path: screenshot-check.txt
+          retention-days: 14
+
+  pictures-packages:
+    name: Pictures (packages, size sheet, tray)
+    if: github.event_name == 'workflow_dispatch' && inputs.pictures_packages
+    needs: desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: amiscara-deck-desktop-*
+          path: packages
+      - run: command -v 7z || sudo apt-get install -y p7zip-full
+      - run: sh scripts/screenshots/packages.sh pictures "$BEFORE" packages
+        env:
+          BEFORE: ${{ inputs.before }}
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bilder-pakete-bogen-tray
+          path: pictures
+          retention-days: 30
+
+  pictures-mac:
+    name: Pictures (Mac)
+    # The own Mac in its logged-in session with screen recording; only on
+    # request, never for a pull request.
+    if: github.event_name == 'workflow_dispatch' && inputs.pictures_mac
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin
+      - run: command -v xcodegen || brew install xcodegen
+      - run: xcodegen generate
+        working-directory: apps/AmiscaraDeck
+      - run: env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" xcodebuild -project apps/AmiscaraDeck/AmiscaraDeck.xcodeproj -scheme AmiscaraDeck -derivedDataPath target/xcode-images CODE_SIGNING_ALLOWED=NO build
+      - run: sh scripts/screenshots/mac.sh pictures "$BEFORE"
+        env:
+          BEFORE: ${{ inputs.before }}
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bilder-mac
+          path: pictures
+          retention-days: 30
+
+  pictures-windows:
+    name: Pictures (Windows)
+    # The own Windows runner in its logged-in session; only on request, never
+    # for a pull request. cmd, because ci-win-01 runs no PowerShell scripts:
+    # only this one script runs with Bypass.
+    if: github.event_name == 'workflow_dispatch' && inputs.pictures_windows
+    needs: desktop
+    runs-on: [self-hosted, Windows]
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: amiscara-deck-desktop-Windows
+          path: packages
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\screenshots\windows.ps1 pictures packages
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bilder-windows
+          path: pictures
+          retention-days: 30

@@ -22,6 +22,7 @@ Alle nennenswerten Änderungen stehen hier, nach [Keep a Changelog](https://keep
 
 ### Changed
 
+- Das App-Icon ist dunkel: unter Linux und Windows immer, auf dem Mac als Fassung ohne Modusangabe. Im hellen Modus bleibt es auf dem Mac hell. `scripts/app-icon.py` erzeugt die Icons für Linux und Windows aus einer Quelldatei
 - Das README führt zum Download der fertigen Version
 - Tätigkeit und Verlauf schickt der Dienst als Daten, jede Oberfläche formuliert sie in ihrer Sprache, auch für Agenten anderer Rechner. Protokoll 2: Dienst und App anderer Rechner gleichzeitig aktualisieren
 - Die Ausgabe von `amiscara-deck list --json` und `watch --json` ändert sich für Skripte: `activity` ist ein Objekt (`kind` und Wert), ein Verlaufseintrag hat `event` statt `text`, die weiteren Angaben einer Anfrage stehen in `extra` statt im Text `full`

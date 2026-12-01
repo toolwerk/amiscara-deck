@@ -24,6 +24,7 @@ Version 0.1.0 and older are only listed in the German [CHANGELOG.md](CHANGELOG.m
 
 ### Changed
 
+- The app icon is dark: always on Linux and Windows, on the Mac as the version without an appearance. In light mode the Mac keeps the light icon. `scripts/app-icon.py` builds the Linux and Windows icons from one source file
 - The README leads to the download of the ready made version
 - The daemon sends activity and history as data, every interface words them in its own language, also for agents on other computers. Protocol 2: update daemon and app on other computers at the same time
 - The output of `amiscara-deck list --json` and `watch --json` changes for scripts: `activity` is an object (`kind` and value), a history entry has `event` instead of `text`, the further details of a request are in `extra` instead of the text `full`
