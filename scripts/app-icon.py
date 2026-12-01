@@ -161,8 +161,8 @@ def render(size, work):
 
 
 def read_png(data):
-    """Width, height and raw RGBA bytes of an 8-bit RGBA PNG without interlace,
-    the form rsvg-convert writes."""
+    """Width, height and raw 8-bit RGBA bytes of an RGBA PNG without interlace,
+    the form rsvg-convert writes. 16-bit images (ictool) keep the high byte."""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("not a PNG")
     pos, idat, head = 8, b"", None
@@ -174,10 +174,11 @@ def read_png(data):
         elif kind == b"IDAT":
             idat += body
         pos += 12 + length
-    if head is None or head[2:] != (8, 6, 0, 0, 0):
-        raise ValueError("only 8-bit RGBA PNGs without interlace")
+    if head is None or head[2] not in (8, 16) or head[3:] != (6, 0, 0, 0):
+        raise ValueError("only RGBA PNGs with 8 or 16 bits and without interlace")
     width, height = head[0], head[1]
-    raw, stride, bpp = zlib.decompress(idat), width * 4, 4
+    bpp = 4 * head[2] // 8
+    raw, stride = zlib.decompress(idat), width * bpp
     out, prev = bytearray(), bytearray(stride)
     for row in range(height):
         start = row * (stride + 1)
@@ -200,6 +201,8 @@ def read_png(data):
                 raise ValueError(f"unknown PNG filter {kind}")
         out += line
         prev = line
+    if bpp == 8:
+        out = out[0::2]
     return width, height, bytes(out)
 
 
