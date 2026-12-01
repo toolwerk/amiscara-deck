@@ -1,8 +1,8 @@
 # Reports what the screenshot run can do on this Windows runner. Changes
 # nothing: the test screenshot is not kept.
-#   pwsh -File scripts/screenshots/check-windows.ps1 <report file>
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/screenshots/check-windows.ps1 <report file>
 param([string]$Report)
-function Say($t) { $t | Tee-Object -FilePath $Report -Append }
+function Say($t) { Write-Output $t; Add-Content -Path $Report -Value $t -Encoding UTF8 }
 $os = Get-CimInstance Win32_OperatingSystem
 Say "host: $env:COMPUTERNAME, user: $env:USERNAME"
 Say "os: $($os.Caption) $($os.Version) build $($os.BuildNumber)"
