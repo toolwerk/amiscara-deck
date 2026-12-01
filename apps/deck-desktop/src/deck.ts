@@ -14,6 +14,28 @@ export type Activity =
   | { kind: "compacting" }
   | { kind: "tool"; name: string };
 
+/// A rule Claude Code offers for "always allow".
+export interface AlwaysAllow {
+  /// Sent back with the answer.
+  index: number;
+  rules: string[];
+  /// `session`, `localSettings`, `projectSettings` or `userSettings`.
+  destination: string | null;
+}
+
+export interface QuestionOption {
+  label: string;
+  description: string | null;
+}
+
+/// One question of an agent with its choices.
+export interface Question {
+  question: string;
+  header: string | null;
+  multi_select: boolean;
+  options: QuestionOption[];
+}
+
 export interface Request {
   id: string;
   tool_name: string;
@@ -23,8 +45,9 @@ export interface Request {
   /// Lines of `full` (from 0) that are section headings such as `--- old ---`.
   headings: number[];
   extra: string[];
+  always_allow: AlwaysAllow[];
   state: "held" | "passed_through" | "answered";
-  questions: unknown[];
+  questions: Question[];
 }
 
 export type HistoryEvent =
@@ -64,8 +87,21 @@ export interface Agent {
   cost_micro_usd: number | null;
 }
 
+export type Mode = "deck" | "auto" | "terminal";
+
+/// The settings of the daemon (`deck_proto::message::Settings`).
+export interface Settings {
+  mode: Mode;
+  /// How long the daemon holds a request, 30 to 540 seconds.
+  wait_secs: number;
+  retention_days: number;
+  codex_approvals: boolean;
+}
+
 export interface View {
   connected: boolean;
+  /// `null` without a connection.
+  settings: Settings | null;
   problem: string | null;
   agents: Agent[];
   /// What today cost on this machine, in millionths of a US dollar (estimate).
@@ -200,9 +236,134 @@ export function fullText(r: Request): string {
   return lines.join("\n");
 }
 
-/// Only these can be answered here; questions and plans stay where the agent runs.
+/// Only these can be allowed or denied here; questions are answered in their
+/// own view, plans stay where the agent runs.
 export function answerable(r: Request): boolean {
   return r.state === "held" && r.questions.length === 0 && r.tool_name !== "ExitPlanMode";
+}
+
+/// A question Deck can answer in the card.
+export function askable(r: Request): boolean {
+  return r.state === "held" && r.questions.length > 0;
+}
+
+/// A question or a plan: the card shows all of it, the answer is given where the agent runs.
+export function isInteractive(tool: string): boolean {
+  return tool === "AskUserQuestion" || tool === "ExitPlanMode";
+}
+
+/// Why there are no buttons (a plan, or a question Deck cannot answer).
+export function terminalHint(tool: string): string {
+  switch (tool) {
+    case "ExitPlanMode":
+      return t("Answer in the program the agent runs in. Deck does not approve plans.");
+    case "AskUserQuestion":
+      return t("Deck does not hold this question. Answer in the program the agent runs in.");
+    default:
+      return t("Deck does not hold this request. Answer in the terminal.");
+  }
+}
+
+/// Long texts scroll inside their box, as on the Mac.
+export function isLong(text: string): boolean {
+  return text.length > 600 || text.split("\n").length > 8;
+}
+
+/// "Question 1 of 3".
+export function questionPosition(index: number, count: number): string {
+  return t("Question {index} of {count}", { index: index + 1, count });
+}
+
+/// Where Claude Code writes an "always allow" rule.
+export function alwaysAllowTarget(destination: string | null): string {
+  switch (destination) {
+    case "session":
+      return t("only in this session");
+    case "localSettings":
+      return t("only on this machine (.claude/settings.local.json)");
+    case "projectSettings":
+      return t("in the repo for everyone who uses it (.claude/settings.json)");
+    case "userSettings":
+      return t("for all projects (~/.claude/settings.json)");
+    case null:
+      return t("Target unknown");
+    default:
+      return t("Target: {target}", { target: destination });
+  }
+}
+
+/// A target beyond this project and this machine is marked before the click.
+export function isBroad(destination: string | null): boolean {
+  return destination === "projectSettings" || destination === "userSettings";
+}
+
+/// The color of a state, as a CSS value.
+export function statusColor(s: Status): string {
+  switch (s) {
+    case "working":
+      return "var(--working)";
+    case "blocked":
+      return "var(--waiting)";
+    case "done":
+      return "var(--done)";
+    case "error":
+      return "var(--error)";
+    case "idle":
+    case "exited":
+      return "var(--idle)";
+  }
+}
+
+/// "waiting · 2 min", "working", "done · 14 min".
+export function stateText(a: Agent, nowMs: number): string {
+  const label = statusText(a.status);
+  return a.status === "working" ? label : `${label} · ${relativeShort(a.status_since_ms, nowMs)}`;
+}
+
+/// A Codex agent says whether Deck only watches it.
+export function codexTag(a: Agent, settings: Settings | null): string {
+  const answers = (settings?.codex_approvals ?? false) || a.request?.state === "held";
+  return answers ? "Codex" : t("Codex · read only");
+}
+
+/// The three positions of the switch.
+export const modes: Mode[] = ["deck", "auto", "terminal"];
+
+export function modeTitle(m: Mode): string {
+  switch (m) {
+    case "deck":
+      return t("In Deck");
+    case "auto":
+      return t("Automatic");
+    case "terminal":
+      return t("In Terminal");
+  }
+}
+
+/// One sentence under the switch.
+export function modeCaption(m: Mode): string {
+  switch (m) {
+    case "deck":
+      return t("Notifies you about every approval.");
+    case "auto":
+      return t("Notifies you when you are not at the terminal.");
+    case "terminal":
+      return t("Deck holds nothing. Answers only in the terminal.");
+  }
+}
+
+/// How long Deck holds a request: 30 seconds to 9 minutes in steps of 30.
+export const wait = { min: 30, max: 540, step: 30 };
+
+/// "30 s", "2 min", "2 min 30 s", "9 min".
+export function waitLabel(seconds: number): string {
+  const s = Math.min(Math.max(seconds, wait.min), wait.max);
+  if (s < 60) return t("{n} s", { n: s });
+  const minutes = Math.floor(s / 60);
+  const rest = s % 60;
+  return rest === 0
+    ? t("{n} min", { n: minutes })
+    : t("{minutes} min {seconds} s", { minutes, seconds: rest });
 }
 
 /// One line of the history, as the Mac app words it.

@@ -1,72 +1,182 @@
 <script lang="ts">
+  // The request of a waiting agent inside its card, as on the Mac
+  // (`Views/RequestCardView.swift`). Held: Allow and Deny, a shortened one
+  // with View first; a question with its choices; waiting in the terminal.
   import { t } from "./i18n";
-  import { type Request, answerable, fullText, requestTitle } from "./deck";
-  import { answer, deck } from "./store.svelte";
+  import QuestionAnswer from "./QuestionAnswer.svelte";
+  import {
+    type Request,
+    alwaysAllowTarget,
+    answerable,
+    askable,
+    fullText,
+    isBroad,
+    isInteractive,
+    isLong,
+    requestTitle,
+    terminalHint,
+  } from "./deck";
+  import { answer, canAllow, deck } from "./store.svelte";
+  import { ARM_MS } from "./arm";
 
-  let { request: r, tall = false }: { request: Request; tall?: boolean } = $props();
+  let { request: r }: { request: Request } = $props();
 
-  /// "Allow" waits a moment after a request appears or opens in full: a click
-  /// meant for "View" or for a card that just moved must not allow another one.
-  const ARM_MS = 800;
+  const expanded = $derived(deck.expanded[r.id] === true);
+  const full = $derived(fullText(r));
+  const allowed = $derived(canAllow(r));
+
+  /// Buttons that answer wait a moment after a request appears or opens in
+  /// full: a click meant for "View" or for a card that just moved must not
+  /// answer another one.
   let armed = $state<string | null>(null);
-  const key = $derived(`${r.id}:${deck.expanded[r.id] ? 1 : 0}`);
+  const key = $derived(`${r.id}:${expanded ? 1 : 0}`);
   $effect(() => {
     const k = key;
     armed = null;
     const timer = setTimeout(() => (armed = k), ARM_MS);
     return () => clearTimeout(timer);
   });
+  const ready = $derived(armed === key);
 </script>
 
-<div class="request">
-  <div class="title">{requestTitle(r.tool_name)}</div>
-  <pre class:tall>{deck.expanded[r.id] || !r.truncated ? fullText(r) : r.summary}</pre>
-  {#if answerable(r)}
-    <div class="buttons">
-      {#if r.truncated && !deck.expanded[r.id]}
-        <button onclick={() => (deck.expanded[r.id] = true)}>{t("View")}</button>
+{#if answerable(r)}
+  <div class="held">
+    <div class="box">
+      <div class="intro">{expanded && r.truncated ? t("Full text") : requestTitle(r.tool_name)}</div>
+      {#if expanded && r.truncated}
+        <pre class:long={isLong(full)}>{full}</pre>
       {:else}
-        <button class="allow" disabled={armed !== key} onclick={() => answer(r.id, true)}>{t("Allow")}</button>
+        <pre>{r.summary}</pre>
       {/if}
-      <button onclick={() => answer(r.id, false)}>{t("Deny")}</button>
+      {#if r.truncated && !expanded}
+        <div class="small warn">{t("Shortened. Allow works only after you have seen everything.")}</div>
+      {:else if r.truncated}
+        <div class="small">{t("Hidden characters appear as ⟦U+202E⟧. A typed ⟦ appears twice.")}</div>
+      {/if}
     </div>
-  {:else if r.state === "held" && r.tool_name === "ExitPlanMode"}
-    <p class="hint">{t("Answer in the program the agent runs in. Deck does not approve plans.")}</p>
-  {:else if r.state === "held"}
-    <p class="hint">{t("Deck does not hold this question. Answer in the program the agent runs in.")}</p>
-  {:else if r.state === "passed_through"}
-    <p class="hint">{t("Deck does not hold this request. Answer in the terminal.")}</p>
-  {/if}
-</div>
+    <div class="buttons">
+      {#if allowed}
+        <button class="primary" disabled={!ready} onclick={() => answer(r, true)}>{t("Allow")}</button>
+      {:else}
+        <button class="secondary" onclick={() => (deck.expanded[r.id] = true)}>{t("View")}</button>
+      {/if}
+      <button class="secondary" disabled={!ready} onclick={() => answer(r, false)}>{t("Deny")}</button>
+    </div>
+    {#if allowed}
+      {#each r.always_allow as option (option.index)}
+        <button class="always" disabled={!ready} onclick={() => answer(r, true, option.index)}>
+          <span class="rule">{t("Always allow: ")}<code>{option.rules.join(", ")}</code></span>
+          <span class="target" class:broad={isBroad(option.destination)}>
+            {alwaysAllowTarget(option.destination)}
+          </span>
+        </button>
+      {/each}
+    {/if}
+  </div>
+{:else if askable(r)}
+  <QuestionAnswer request={r} />
+{:else if r.state === "answered"}
+  <div class="answered">{t("Answered")}</div>
+{:else}
+  <div class="terminal">
+    {#if isInteractive(r.tool_name)}
+      <div class="intro strong">{requestTitle(r.tool_name)}</div>
+      <pre class:long={isLong(full)} class:fixed={isLong(full)}>{full}</pre>
+    {:else}
+      <pre>{r.summary}</pre>
+    {/if}
+    <div class="hint">{terminalHint(r.tool_name)}</div>
+  </div>
+{/if}
 
 <style>
-  .request {
-    margin-top: 8px;
+  .held {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
   }
-  .title {
+  .box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--inset);
+    border-radius: var(--radius-box);
+  }
+  .intro {
+    font-size: var(--fs-12);
+    color: var(--secondary);
+  }
+  .intro.strong {
     font-weight: 600;
+    color: var(--waiting);
   }
   pre {
-    margin: 4px 0;
-    padding: 6px 8px;
-    background: var(--bg);
-    border-radius: 6px;
+    margin: 0;
     white-space: pre-wrap;
     word-break: break-word;
-    max-height: 220px;
-    overflow: auto;
-    font: 12px/1.35 ui-monospace, Consolas, monospace;
+    font: var(--fs-12) / 1.4 ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+    color: var(--text);
+    user-select: text;
   }
-  pre.tall {
-    max-height: 420px;
+  /* Long: scrolls inside its box. */
+  pre.long {
+    max-height: calc(180px * var(--scale));
+    overflow: auto;
+  }
+  pre.fixed {
+    height: calc(180px * var(--scale));
+  }
+  .small {
+    font-size: var(--fs-11);
+    color: var(--secondary);
+  }
+  .small.warn {
+    color: var(--waiting);
   }
   .buttons {
     display: flex;
-    gap: 8px;
-    justify-content: flex-end;
+    gap: var(--space-3);
   }
-  .hint {
-    color: var(--muted);
-    font-size: 12px;
+  .buttons button {
+    flex: 1;
+  }
+  .always {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: var(--space-1) 0 0;
+    border: none;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+    text-align: left;
+  }
+  .rule {
+    font-size: var(--fs-12);
+    color: var(--tertiary);
+  }
+  .rule code {
+    font: var(--fs-12) ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+  }
+  .target {
+    font-size: var(--fs-11);
+    color: var(--secondary);
+  }
+  .target.broad {
+    color: var(--waiting);
+  }
+  .terminal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .hint,
+  .answered {
+    font-size: var(--fs-12);
+    color: var(--secondary);
   }
 </style>
