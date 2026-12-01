@@ -260,14 +260,17 @@ fn lookup(lang: Language, msgid: &str) -> Option<&'static Translation> {
 }
 
 /// Every text of `lang` with its translation, for an interface that looks
-/// texts up itself (the desktop app). Empty for English, whose texts are the
-/// ids.
+/// texts up itself (the desktop app). A plural adds its other form under
+/// `other:<msgid>`. Empty for English, whose texts are the ids.
 pub fn catalog(lang: Language) -> std::collections::BTreeMap<String, String> {
     match lang {
         Language::En => Default::default(),
         Language::De => german()
             .iter()
-            .map(|(k, v)| (k.clone(), v.one.clone()))
+            .flat_map(|(k, v)| {
+                let other = v.other.as_ref().map(|o| (format!("other:{k}"), o.clone()));
+                std::iter::once((k.clone(), v.one.clone())).chain(other)
+            })
             .collect(),
     }
 }
@@ -312,6 +315,15 @@ mod tests {
         assert_eq!(
             de.get("No agents.").map(String::as_str),
             Some("Keine Agenten.")
+        );
+        assert_eq!(de.get("{n} agent").map(String::as_str), Some("{n} Agent"));
+        assert_eq!(
+            de.get("other:{n} agent").map(String::as_str),
+            Some("{n} Agenten")
+        );
+        assert!(
+            !de.contains_key("other:No agents."),
+            "no plural, no other form"
         );
     }
 
