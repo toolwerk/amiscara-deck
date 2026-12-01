@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Amiscara Deck app icon for Linux and Windows: flat, dark, opaque.
+       Colours are the dark values of apps/AmiscaraDeck/AmiscaraDeck/AppIcon.icon/icon.json,
+       each composited onto the middle of the background gradient.
+       scripts/app-icon.py renders every size from this file. -->
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B2A2E"/>
+      <stop offset="1" stop-color="#04161A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#background)"/>
+  <rect x="327" y="200" width="560" height="430" rx="72" fill="#0F4040"/>
+  <rect x="232" y="295" width="560" height="430" rx="72" fill="#155C50"/>
+  <rect x="137" y="390" width="560" height="430" rx="72" fill="#129180"/>
+  <rect x="272" y="460" width="120" height="120" rx="34" fill="#F2FFFB"/>
+  <rect x="272" y="630" width="120" height="120" rx="34" fill="#F2FFFB"/>
+  <rect x="442" y="630" width="120" height="120" rx="34" fill="#F2FFFB"/>
+  <rect x="442" y="460" width="120" height="120" rx="34" fill="#FF9F0A"/>
+</svg>
