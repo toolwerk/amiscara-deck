@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: apps/AmiscaraDeck/AmiscaraDeck/AmiscaraDeckApp.swift apps/AmiscaraDeck/AmiscaraDeck/Views/PanelView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/AmiscaraDeckApp.swift apps/AmiscaraDeck/AmiscaraDeck/Views/PanelView.swift apps/deck-desktop/src-tauri/src/main.rs apps/deck-desktop/src/App.svelte
 msgid "Settings"
 msgstr ""
 
@@ -177,51 +177,51 @@ msgstr ""
 msgid "ended"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift apps/deck-desktop/src/deck.ts
 msgid "only in this session"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift apps/deck-desktop/src/deck.ts
 msgid "only on this machine (.claude/settings.local.json)"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift apps/deck-desktop/src/deck.ts
 msgid "in the repo for everyone who uses it (.claude/settings.json)"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift apps/deck-desktop/src/deck.ts
 msgid "for all projects (~/.claude/settings.json)"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift apps/deck-desktop/src/deck.ts
 msgid "Target: {target}"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/AlwaysAllowText.swift apps/deck-desktop/src/deck.ts
 msgid "Target unknown"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift apps/deck-desktop/src/deck.ts
 msgid "In Deck"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift apps/deck-desktop/src/deck.ts
 msgid "Automatic"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift apps/deck-desktop/src/deck.ts
 msgid "In Terminal"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift apps/deck-desktop/src/deck.ts
 msgid "Notifies you about every approval."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift apps/deck-desktop/src/deck.ts
 msgid "Notifies you when you are not at the terminal."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift apps/deck-desktop/src/deck.ts
 msgid "Deck holds nothing. Answers only in the terminal."
 msgstr ""
 
@@ -233,7 +233,7 @@ msgstr ""
 msgid "{n} min"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/ApprovalSettings.swift apps/deck-desktop/src/deck.ts
 msgid "{minutes} min {seconds} s"
 msgstr ""
 
@@ -257,11 +257,11 @@ msgstr ""
 msgid "${dollars}.{cents}"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/CostText.swift apps/deck-desktop/src/MainWindow.svelte
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/CostText.swift apps/deck-desktop/src/App.svelte apps/deck-desktop/src/MainWindow.svelte
 msgid "Today ≈ {amount}"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/CostText.swift apps/deck-desktop/src/MainWindow.svelte
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/CostText.swift apps/deck-desktop/src/App.svelte apps/deck-desktop/src/MainWindow.svelte
 msgid "Estimate of Claude Code, not a billed amount."
 msgstr ""
 
@@ -297,7 +297,7 @@ msgstr ""
 msgid "Outdated: {count} entries point to another place. Reinstalling fixes it."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/HooksControl.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/HooksControl.swift apps/deck-desktop/src/Settings.svelte
 msgid "Not installed. Agents appear only after installing."
 msgstr ""
 
@@ -395,19 +395,19 @@ msgstr ""
 msgid "No daemon at {path}."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/TextSize.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/TextSize.swift apps/deck-desktop/src/textSize.svelte.ts
 msgid "Small"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/TextSize.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/TextSize.swift apps/deck-desktop/src/textSize.svelte.ts
 msgid "Normal"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/TextSize.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/TextSize.swift apps/deck-desktop/src/textSize.svelte.ts
 msgid "Large"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Model/TextSize.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Model/TextSize.swift apps/deck-desktop/src/textSize.svelte.ts
 msgid "Extra large"
 msgstr ""
 
@@ -431,15 +431,15 @@ msgstr ""
 msgid "Restart now"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/AgentCardView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/AgentCardView.swift apps/deck-desktop/src/deck.ts
 msgid "Codex · read only"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/AgentCardView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/AgentCardView.swift apps/deck-desktop/src/ContextBar.svelte
 msgid "Context {percent} %"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/AgentCardView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/AgentCardView.swift apps/deck-desktop/src/ContextBar.svelte
 msgid "Context {percent} percent full"
 msgstr ""
 
@@ -451,11 +451,11 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/AttentionPopup.swift apps/deck-desktop/src-tauri/src/main.rs apps/deck-desktop/src/App.svelte
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/AttentionPopup.swift apps/deck-desktop/src-tauri/src/main.rs
 msgid "Nobody is waiting."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift apps/deck-desktop/src/Settings.svelte
 msgid "Approvals"
 msgstr ""
 
@@ -547,11 +547,11 @@ msgstr ""
 msgid "This profile is already listed."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift apps/deck-desktop/src/Settings.svelte
 msgid "Status unknown."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift apps/deck-desktop/src/Settings.svelte
 msgid "Installed."
 msgstr ""
 
@@ -575,11 +575,11 @@ msgstr ""
 msgid "This app was built locally and does not update itself."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift apps/deck-desktop/src/Settings.svelte
 msgid "Appearance"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/DeckSettingsView.swift apps/deck-desktop/src/Settings.svelte
 msgid "Text size"
 msgstr ""
 
@@ -627,19 +627,19 @@ msgstr ""
 msgid "Nothing recorded yet."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/ModeSwitchView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/ModeSwitchView.swift apps/deck-desktop/src/ModeSwitch.svelte
 msgid "Answer approvals"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/ModeSwitchView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/ModeSwitchView.swift apps/deck-desktop/src/Settings.svelte
 msgid "Wait time for a request"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/ModeSwitchView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/ModeSwitchView.swift apps/deck-desktop/src/Settings.svelte
 msgid "Wait time"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/ModeSwitchView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/ModeSwitchView.swift apps/deck-desktop/src/Settings.svelte
 msgid "After that the request stays in the terminal."
 msgstr ""
 
@@ -691,7 +691,7 @@ msgstr ""
 msgid "{n} waiting"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/PanelView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/PanelView.swift apps/deck-desktop/src/App.svelte
 msgid "{n} agent"
 msgid_plural "{n} agents"
 msgstr[0] ""
@@ -709,35 +709,35 @@ msgstr ""
 msgid "The daemon is from another version. Please restart."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/PanelView.swift apps/AmiscaraDeck/AmiscaraDeck/Views/TrayMenu.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/PanelView.swift apps/AmiscaraDeck/AmiscaraDeck/Views/TrayMenu.swift apps/deck-desktop/src-tauri/src/main.rs apps/deck-desktop/src/App.svelte
 msgid "Open window"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/PanelView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/PanelView.swift apps/deck-desktop/src/App.svelte
 msgid "Quit"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift apps/deck-desktop/src/deck.ts
 msgid "Question {index} of {count}"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift apps/deck-desktop/src/QuestionAnswer.svelte
 msgid "Back"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift apps/deck-desktop/src/QuestionAnswer.svelte
 msgid "Answer"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift apps/deck-desktop/src/QuestionAnswer.svelte
 msgid "Next"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift apps/deck-desktop/src/QuestionAnswer.svelte
 msgid "To give an answer of your own, type it in the program the agent runs in."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/QuestionAnswerView.swift apps/deck-desktop/src/QuestionAnswer.svelte
 msgid "Several possible"
 msgstr ""
 
@@ -913,35 +913,35 @@ msgstr ""
 msgid "Wants to use {tool}"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/RequestCard.svelte
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/deck.ts
 msgid "Answer in the program the agent runs in. Deck does not approve plans."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/RequestCard.svelte
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/deck.ts
 msgid "Deck does not hold this question. Answer in the program the agent runs in."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/RequestCard.svelte
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/deck.ts
 msgid "Deck does not hold this request. Answer in the terminal."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/RequestCard.svelte
 msgid "Answered"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/RequestCard.svelte
 msgid "Full text"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/RequestCard.svelte
 msgid "Shortened. Allow works only after you have seen everything."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/RequestCard.svelte
 msgid "Hidden characters appear as ⟦U+202E⟧. A typed ⟦ appears twice."
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/RequestCardView.swift apps/deck-desktop/src/RequestCard.svelte
 msgid "Always allow: "
 msgstr ""
 
@@ -949,7 +949,7 @@ msgstr ""
 msgid "Check for updates …"
 msgstr ""
 
-#: apps/AmiscaraDeck/AmiscaraDeck/Views/TrayMenu.swift
+#: apps/AmiscaraDeck/AmiscaraDeck/Views/TrayMenu.swift apps/deck-desktop/src-tauri/src/main.rs
 msgid "Settings …"
 msgstr ""
 
@@ -1277,14 +1277,14 @@ msgstr ""
 msgid "Open panel"
 msgstr ""
 
-#: apps/deck-desktop/src-tauri/src/main.rs apps/deck-desktop/src/App.svelte
-msgid "Open main window"
-msgstr ""
-
 #: apps/deck-desktop/src/App.svelte
 msgid "Claude Code does not report to Deck yet."
 msgstr ""
 
-#: apps/deck-desktop/src/App.svelte
+#: apps/deck-desktop/src/App.svelte apps/deck-desktop/src/Settings.svelte
 msgid "Connect Claude Code"
+msgstr ""
+
+#: apps/deck-desktop/src/Settings.svelte
+msgid "In the window also with Ctrl+, Ctrl- and Ctrl0."
 msgstr ""

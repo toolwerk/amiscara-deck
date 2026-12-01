@@ -294,17 +294,19 @@ scripts/package-windows.sh
 
 ## Oberfläche für Linux und Windows
 
-Die erste Fassung zeigt ein Symbol in der Leiste und ein Panel. Das Symbol wird orange, sobald eine Freigabe wartet. Das Panel listet die Agenten, wartende Freigaben stehen oben mit **Erlauben** und **Ablehnen**. Lange Anfragen zeigen erst **Ansehen**, wie auf dem Mac. Fragen und Pläne beantworten Sie weiter dort, wo der Agent läuft.
+Die Oberfläche sieht aus und bedient sich wie die Mac-App: gleiche Farben, gleiche Formen je Zustand, Hell und Dunkel nach dem System. Das Symbol in der Leiste zeigt vier graue Kacheln, wartet ein Agent, wird die Kachel oben rechts bernsteinfarben. Das Panel listet die Agenten als Karten, wartende stehen oben mit **Erlauben** und **Ablehnen**. Lange Anfragen zeigen erst **Ansehen**, wie auf dem Mac. Bietet Claude Code eine Regel an, steht darunter **Immer erlauben** mit der Datei, in die sie kommt. Fragen eines Agenten beantworten Sie direkt in der Karte. Pläne beantworten Sie weiter dort, wo der Agent läuft.
+
+Oben im Panel stellen Sie ein, wo Freigaben beantwortet werden: **Im Deck**, **Automatik** oder **Im Terminal**. Unten führen **Einstellungen**, **Fenster öffnen** und **Beenden** weiter. In den Einstellungen stehen die Schriftgröße in vier Stufen, der Umschalter mit der Wartezeit für Anfragen und der Zustand von Claude Code. Im Hauptfenster ändern Strg+, Strg- und Strg0 die Schriftgröße.
 
 Wartet ein Agent, kommt eine Mitteilung. Wann, entscheidet der Dienst wie auf dem Mac. Ist die Anfrage kurz, stehen in der Mitteilung **Erlauben** und **Ablehnen**. Bei einer langen Anfrage steht dort **Ansehen**, das Panel öffnet sich dann mit dem ganzen Text. Unter Windows bleibt die Mitteilung stehen, bis Sie antworten. Unter Linux hängen die Knöpfe vom Desktop ab: GNOME und KDE zeigen sie. Ohne Knöpfe öffnet ein Klick auf die Mitteilung das Panel.
 
-Das Hauptfenster öffnen Sie über den Link unten im Panel oder über "Hauptfenster öffnen" im Menü am Symbol. Es zeigt die Agenten als Karten mit einem Filter nach Status und die geschätzten Kosten des Tages. Rechts steht zum gewählten Agenten die Anfrage, der letzte Auftrag, Kennzahlen wie Kontext und Züge und der Verlauf.
+Das Hauptfenster öffnen Sie über **Fenster öffnen** unten im Panel oder im Menü am Symbol. Es zeigt die Agenten als ganze Karten samt Anfrage mit einem Filter nach Status und die geschätzten Kosten des Tages. Rechts steht zum gewählten Agenten die Anfrage, der letzte Auftrag, Kennzahlen wie Kontext und Züge und der Verlauf.
 
 Installieren: unter Windows mit dem Setup (`Amiscara Deck_<Version>_x64-setup.exe`), unter Linux mit dem deb-Paket (`sudo apt install "./Amiscara Deck_<Version>_amd64.deb"`) oder als AppImage. Dienst, Hook-Programm und Befehlszeile sind dabei, die Pakete aus [Linux](#linux) und [Windows](#windows) brauchen Sie dann nicht. Beim ersten Start richtet die Oberfläche den Dienst ein, er startet ab dann bei jeder Anmeldung. Meldet sich Claude Code noch nicht bei Deck, zeigt das Panel **Claude Code einbinden**. Ein Klick baut die Hooks in `~/.claude/settings.json` ein. Das AppImage legt seine Programme dafür nach `~/.local/share/amiscara-deck/bin`, weil sich sein eigener Ort bei jedem Start ändert.
 
 Unter Windows nimmt das Entfernen in den Einstellungen Dienst und Hooks mit. Vor dem Entfernen des deb-Pakets oder des AppImage geben Sie `amiscara-deck daemon uninstall` und `amiscara-deck hooks uninstall` ein.
 
-Beim Start öffnet sich das Panel, Schließen versteckt es nur. Ein Klick auf das Symbol (unter Linux im Menü am Symbol "Panel öffnen") öffnet es wieder.
+Beim Start öffnet sich das Panel. Es hat keinen Rahmen und steht oben rechts, unter Windows über dem Symbol. Ein Klick daneben oder Esc versteckt es. Ein Klick auf das Symbol (unter Linux im Menü am Symbol "Panel öffnen") öffnet es wieder. Unter Wayland setzt der Desktop das Panel selbst hin, Deck darf es dort nicht platzieren.
 
 Für die Automatik meldet die Oberfläche dem Dienst, wo Sie sind: das vordere Programm, wie lange Sie nichts getippt haben und ob der Bildschirm gesperrt ist. Sitzen Sie am Terminal des Agenten, schweigt Deck wie auf dem Mac. Unter Windows klappt das mit jedem Terminal. Unter Linux kennt Deck das vordere Programm mit X11, mit KDE und mit Hyprland. GNOME mit Wayland verrät es nicht. Dort meldet Deck in der Automatik jede Freigabe, lieber einmal zu oft. Agenten in WSL erkennt Deck nicht am Terminal, auch für sie kommt in der Automatik immer eine Mitteilung.
 

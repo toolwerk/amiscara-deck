@@ -294,17 +294,19 @@ scripts/package-windows.sh
 
 ## Interface for Linux and Windows
 
-The first version shows an icon in the tray and a panel. The icon turns orange as soon as an approval waits. The panel lists the agents, waiting approvals are on top with **Allow** and **Deny**. Long requests show **View** first, as on the Mac. Questions and plans are still answered where the agent runs.
+The interface looks and works like the Mac app: the same colors, the same shape for each state, light and dark following the system. The icon in the tray shows four grey tiles; when an agent waits, the top right tile turns amber. The panel lists the agents as cards, waiting ones on top with **Allow** and **Deny**. Long requests show **View** first, as on the Mac. When Claude Code offers a rule, **Always allow** stands below with the file it goes into. Questions of an agent are answered right in the card. Plans are still answered where the agent runs.
+
+At the top of the panel you choose where approvals are answered: **In Deck**, **Automatic** or **In Terminal**. At the bottom **Settings**, **Open window** and **Quit** lead on. The settings hold the text size in four steps, the switch with the wait time for requests and the state of Claude Code. In the main window Ctrl+, Ctrl- and Ctrl0 change the text size.
 
 When an agent waits, a notification comes. The daemon decides when, as on the Mac. For a short request the notification shows **Allow** and **Deny**. For a long one it shows **View**, which opens the panel with the whole text. On Windows the notification stays until you answer. On Linux the buttons depend on the desktop: GNOME and KDE show them. Without buttons a click on the notification opens the panel.
 
-Open the main window with the link at the bottom of the panel or with "Open main window" in the icon menu. It shows the agents as cards with a status filter and the estimated cost of the day. On the right it shows the request of the selected agent, its last task, key figures such as context and turns, and its history.
+Open the main window with **Open window** at the bottom of the panel or in the icon menu. It shows the agents as whole cards with their request with a status filter and the estimated cost of the day. On the right it shows the request of the selected agent, its last task, key figures such as context and turns, and its history.
 
 To install: on Windows with the setup (`Amiscara Deck_<version>_x64-setup.exe`), on Linux with the deb package (`sudo apt install "./Amiscara Deck_<version>_amd64.deb"`) or as AppImage. Daemon, hook program and command line come with it, you do not need the packages from [Linux](#linux) and [Windows](#windows) then. At its first start the interface sets up the daemon, which from then on starts at every login. If Claude Code does not report to Deck yet, the panel shows **Connect Claude Code**. One click installs the hooks in `~/.claude/settings.json`. For this the AppImage puts its programs in `~/.local/share/amiscara-deck/bin`, because its own place changes at every start.
 
 On Windows, removing it in the settings takes daemon and hooks along. Before removing the deb package or the AppImage, enter `amiscara-deck daemon uninstall` and `amiscara-deck hooks uninstall`.
 
-The panel opens at start, closing only hides it. A click on the icon (on Linux "Open panel" in the icon menu) opens it again.
+The panel opens at start. It has no frame and stands at the top right, on Windows above the icon. A click beside it or Esc hides it. A click on the icon (on Linux "Open panel" in the icon menu) opens it again. On Wayland the desktop places the panel itself, Deck may not place it there.
 
 For "Automatic" the interface tells the daemon where you are: the frontmost program, how long you have not typed and whether the screen is locked. If you sit at the terminal of the agent, Deck stays quiet as on the Mac. On Windows this works with any terminal. On Linux Deck knows the frontmost program with X11, with KDE and with Hyprland. GNOME with Wayland does not tell it. There "Automatic" notifies about every approval, rather once too often. Deck does not recognize the terminal of agents in WSL, so for them "Automatic" always notifies too.
 

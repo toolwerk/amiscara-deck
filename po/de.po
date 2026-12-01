@@ -889,6 +889,9 @@ msgstr "Schriftgröße"
 msgid "In the window also with ⌘+, ⌘- and ⌘0."
 msgstr "Im Fenster auch mit ⌘+, ⌘- und ⌘0."
 
+msgid "In the window also with Ctrl+, Ctrl- and Ctrl0."
+msgstr "Im Fenster auch mit Strg+, Strg- und Strg0."
+
 msgid "Default profile"
 msgstr "Standardprofil"
 
@@ -957,9 +960,6 @@ msgstr "Kein Datenordner gefunden."
 
 msgid "Open panel"
 msgstr "Panel öffnen"
-
-msgid "Open main window"
-msgstr "Hauptfenster öffnen"
 
 msgid "Could not install the hooks."
 msgstr "Die Hooks ließen sich nicht einbauen."
