@@ -10,16 +10,30 @@ name: CI
 # Pull requests use `pull_request`, never `pull_request_target`. No job uses
 # a secret.
 #
-# The screenshot check and the pictures run only on workflow_dispatch, on
-# ci-lin-01 and ci-mac-01, never for a pull request.
+# The runner check and the pictures run only on workflow_dispatch, each
+# target chosen on its own (ci-lin-01, ci-win-01, ci-mac-01), never for a
+# pull request.
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
-      screenshots:
-        description: Pictures for the review (runner check, icons of the packages, Mac renders and Finder)
+      # Each target on its own: a run touches only the machines chosen.
+      runner_check:
+        description: Read-only check of ci-lin-01 and ci-mac-01
+        type: boolean
+        default: false
+      pictures_packages:
+        description: Pictures of the packages, size sheet, tray (hosted)
+        type: boolean
+        default: false
+      pictures_windows:
+        description: Windows pictures on ci-win-01 (installs and uninstalls the app)
+        type: boolean
+        default: false
+      pictures_mac:
+        description: Mac renders and Finder pictures on ci-mac-01
         type: boolean
         default: false
       before:
@@ -96,7 +110,8 @@ jobs:
 
   windows:
     name: Windows
-    # There is no runner of our own with Windows in CI: hosted for everyone.
+    # Hosted for everyone. The own Windows runner (ci-win-01) only takes the
+    # pictures on request.
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -219,7 +234,7 @@ jobs:
     # Only on request (workflow_dispatch, write access needed), never for a
     # pull request: it runs on the own machines in the logged-in session.
     # Reports only; changes nothing on the machine.
-    if: github.event_name == 'workflow_dispatch' && inputs.screenshots
+    if: github.event_name == 'workflow_dispatch' && inputs.runner_check
     strategy:
       fail-fast: false
       matrix:
@@ -247,7 +262,7 @@ jobs:
 
   pictures-packages:
     name: Pictures (packages, size sheet, tray)
-    if: github.event_name == 'workflow_dispatch' && inputs.screenshots
+    if: github.event_name == 'workflow_dispatch' && inputs.pictures_packages
     needs: desktop
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -274,7 +289,7 @@ jobs:
     name: Pictures (Mac)
     # The own Mac in its logged-in session with screen recording; only on
     # request, never for a pull request.
-    if: github.event_name == 'workflow_dispatch' && inputs.screenshots
+    if: github.event_name == 'workflow_dispatch' && inputs.pictures_mac
     runs-on: [self-hosted, macOS]
     timeout-minutes: 40
     steps:
@@ -296,5 +311,31 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bilder-mac
+          path: pictures
+          retention-days: 30
+
+  pictures-windows:
+    name: Pictures (Windows)
+    # The own Windows runner in its logged-in session; only on request, never
+    # for a pull request. cmd, because ci-win-01 runs no PowerShell scripts:
+    # only this one script runs with Bypass.
+    if: github.event_name == 'workflow_dispatch' && inputs.pictures_windows
+    needs: desktop
+    runs-on: [self-hosted, Windows]
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: amiscara-deck-desktop-Windows
+          path: packages
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\screenshots\windows.ps1 pictures packages
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bilder-windows
           path: pictures
           retention-days: 30
