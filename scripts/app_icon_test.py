@@ -94,8 +94,9 @@ class Files(unittest.TestCase):
                         dy = radius - (y + (sy + 0.5) / steps)
                         inside += dx <= 0 or dy <= 0 or dx * dx + dy * dy <= radius * radius
                 expected = inside / steps / steps
-                alpha = pixel(image, x, y)[3] / 255
-                self.assertLess(abs(alpha - expected), 0.3, (x, y))
+                for px, py in ((x, y), (size - 1 - x, y), (x, size - 1 - y), (size - 1 - x, size - 1 - y)):
+                    alpha = pixel(image, px, py)[3] / 255
+                    self.assertLess(abs(alpha - expected), 0.15, (px, py))
 
     def test_tray_images_untouched(self):
         self.assertNotIn("tray.png", ai.outputs())
