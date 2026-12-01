@@ -233,10 +233,12 @@ jobs:
             check: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/screenshots/check-windows.ps1
     runs-on: ${{ fromJSON(format('["self-hosted","{0}"]', matrix.os)) }}
     timeout-minutes: 10
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: ${{ matrix.check }} screenshot-check.txt
-        shell: ${{ matrix.shell }}
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
