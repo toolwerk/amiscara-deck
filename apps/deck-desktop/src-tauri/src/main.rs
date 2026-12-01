@@ -415,10 +415,17 @@ async fn follow(
                     // A broken connection shows in the next read.
                     let _ = client.send(&UiMessage::Presence(p.clone())).await;
                 }
+                // The settings last sent, until the daemon confirms them: a
+                // second change right after the first builds on it, not on
+                // the older state.
+                let mut sent: Option<Settings> = None;
                 loop {
                     tokio::select! {
                         msg = client.next() => match msg {
                             Ok(msg) => {
+                                if matches!(msg, DaemonMessage::SettingsChanged(_)) {
+                                    sent = None;
+                                }
                                 publish(&app, view(&client));
                                 notify(&app, &notifier, &link, &client, &msg);
                             }
@@ -442,19 +449,21 @@ async fn follow(
                                 }
                             }
                             Some(Command::Mode(mode)) => {
-                                let new = changed(&client.state().settings, |s| s.mode = mode);
-                                if let Some(new) = new
-                                    && client.send(&UiMessage::SetSettings(new)).await.is_err()
-                                {
-                                    break;
+                                let base = sent.as_ref().unwrap_or(&client.state().settings);
+                                if let Some(new) = changed(base, |s| s.mode = mode) {
+                                    sent = Some(new.clone());
+                                    if client.send(&UiMessage::SetSettings(new)).await.is_err() {
+                                        break;
+                                    }
                                 }
                             }
                             Some(Command::Wait(secs)) => {
-                                let new = changed(&client.state().settings, |s| s.wait_secs = secs);
-                                if let Some(new) = new
-                                    && client.send(&UiMessage::SetSettings(new)).await.is_err()
-                                {
-                                    break;
+                                let base = sent.as_ref().unwrap_or(&client.state().settings);
+                                if let Some(new) = changed(base, |s| s.wait_secs = secs) {
+                                    sent = Some(new.clone());
+                                    if client.send(&UiMessage::SetSettings(new)).await.is_err() {
+                                        break;
+                                    }
                                 }
                             }
                             Some(Command::Presence(p)) => {
@@ -515,11 +524,25 @@ fn show(app: &AppHandle, label: &str) {
     }
 }
 
-/// When the panel was last shown and hidden, for [`PANEL_GRACE`].
+/// When the panel was last shown and hidden, for [`PANEL_GRACE`], and the
+/// click it was placed at.
 #[derive(Default)]
-struct PanelClock(Mutex<(Option<Instant>, Option<Instant>)>);
+struct PanelClock(
+    Mutex<(Option<Instant>, Option<Instant>)>,
+    Mutex<Option<PhysicalPosition<f64>>>,
+);
 
 impl PanelClock {
+    fn set_anchor(&self, click: Option<PhysicalPosition<f64>>) {
+        if let Ok(mut a) = self.1.lock() {
+            *a = click;
+        }
+    }
+
+    fn anchor(&self) -> Option<PhysicalPosition<f64>> {
+        self.1.lock().ok().and_then(|a| *a)
+    }
+
     fn shown(&self) {
         if let Ok(mut c) = self.0.lock() {
             c.0 = Some(Instant::now());
@@ -607,6 +630,7 @@ fn open_panel(app: &AppHandle, click: Option<PhysicalPosition<f64>>) {
     let Some(w) = window(app, "panel") else {
         return;
     };
+    app.state::<PanelClock>().set_anchor(click);
     place_panel(app, &w, click);
     app.state::<PanelClock>().shown();
     show(app, "panel");
@@ -697,12 +721,29 @@ fn main() {
             // The panel goes away with a click beside it, as under the menu bar.
             if let Some(w) = window(app.handle(), "panel") {
                 let app = app.handle().clone();
-                w.on_window_event(move |e| {
-                    if let tauri::WindowEvent::Focused(false) = e
-                        && !app.state::<PanelClock>().just_shown()
-                    {
-                        hide_panel(app.clone());
+                w.on_window_event(move |e| match e {
+                    tauri::WindowEvent::Focused(false) => {
+                        if app.state::<PanelClock>().just_shown() {
+                            // The menu of the tray took the focus back late:
+                            // take it again, so a click beside it still counts.
+                            if let Some(panel) = window(&app, "panel") {
+                                let _ = panel.set_focus();
+                            }
+                        } else {
+                            hide_panel(app.clone());
+                        }
                     }
+                    // The content changed its size: keep the panel at its place
+                    // (on Windows its bottom stays above the symbol).
+                    tauri::WindowEvent::Resized(_) => {
+                        if let Some(panel) = window(&app, "panel")
+                            && panel.is_visible().unwrap_or(false)
+                        {
+                            let at = app.state::<PanelClock>().anchor();
+                            place_panel(&app, &panel, at);
+                        }
+                    }
+                    _ => {}
                 });
             }
             // Started by the user: show the panel. A start at login passes
