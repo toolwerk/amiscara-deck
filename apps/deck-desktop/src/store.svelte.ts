@@ -15,7 +15,19 @@ export const deck = $state<{
   /// Per question request: the question the card shows.
   steps: Record<string, number>;
   error: string | null;
-}>({ view: null, expanded: {}, picks: {}, steps: {}, error: null });
+  /// Counts up whenever answering buttons must wait again (`arm.ts`): the
+  /// cards moved, something was answered, or the window came to the front.
+  arm: number;
+}>({ view: null, expanded: {}, picks: {}, steps: {}, error: null, arm: 0 });
+
+/// Make every answering button wait again.
+export function rearm() {
+  deck.arm += 1;
+}
+
+/// The order of the open requests: a card that moves must not take a click
+/// meant for the one that stood there.
+let order = "";
 
 /// Forget what belongs to requests that are gone.
 function prune(v: View) {
@@ -30,6 +42,11 @@ function prune(v: View) {
 function take(v: View) {
   deck.view = v;
   prune(v);
+  const now = v.agents.map((a) => a.request?.id ?? "").join("\n");
+  if (now !== order) {
+    order = now;
+    rearm();
+  }
 }
 
 /// Follow the backend; returns the function that stops it.
@@ -43,13 +60,18 @@ export function follow(): () => void {
   invoke<View | null>("current").then((v) => {
     if (v && deck.view === null) take(v);
   });
+  // A window that comes to the front (the panel after being hidden) shows
+  // its buttons before they answer.
+  window.addEventListener("focus", rearm);
   return () => {
     stop.then((f) => f());
     view.then((f) => f());
+    window.removeEventListener("focus", rearm);
   };
 }
 
 async function send(command: string, args: Record<string, unknown> = {}) {
+  rearm();
   try {
     await invoke(command, args);
     deck.error = null;

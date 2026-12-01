@@ -5,6 +5,7 @@
   import { t } from "./i18n";
   import { type Request, questionPosition, requestTitle } from "./deck";
   import {
+    deck,
     answerQuestion,
     canAnswer,
     isPicked,
@@ -25,10 +26,11 @@
 
   // As with Allow: the answer waits a moment after the question appears.
   let armed = $state<string | null>(null);
+  const key = $derived(`${r.id}:${deck.arm}`);
   $effect(() => {
-    const id = r.id;
+    const k = key;
     armed = null;
-    const timer = setTimeout(() => (armed = id), ARM_MS);
+    const timer = setTimeout(() => (armed = k), ARM_MS);
     return () => clearTimeout(timer);
   });
 </script>
@@ -71,7 +73,7 @@
       <button class="secondary" onclick={() => previousQuestion(r)}>{t("Back")}</button>
     {/if}
     {#if last}
-      <button class="primary" disabled={!canAnswer(r) || armed !== r.id} onclick={() => answerQuestion(r)}>
+      <button class="primary" disabled={!canAnswer(r) || armed !== key} onclick={() => answerQuestion(r)}>
         {t("Answer")}
       </button>
     {:else}

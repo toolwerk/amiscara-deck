@@ -25,11 +25,11 @@
   const full = $derived(fullText(r));
   const allowed = $derived(canAllow(r));
 
-  /// Buttons that answer wait a moment after a request appears or opens in
-  /// full: a click meant for "View" or for a card that just moved must not
-  /// answer another one.
+  /// Buttons that answer wait a moment after a request appears, opens in
+  /// full, moves, after any answer and when the window comes to the front: a
+  /// click meant for something else must not answer this one.
   let armed = $state<string | null>(null);
-  const key = $derived(`${r.id}:${expanded ? 1 : 0}`);
+  const key = $derived(`${r.id}:${expanded ? 1 : 0}:${deck.arm}`);
   $effect(() => {
     const k = key;
     armed = null;
