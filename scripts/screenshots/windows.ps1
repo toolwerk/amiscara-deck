@@ -4,14 +4,17 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\screenshots\windows.ps1 <out dir> <dir with the NSIS setup>
 #
-# Writes, each as a picture of the whole screen:
-#   windows-setup-fenster.png                    first page of the setup, then cancelled
-#   windows-taskleiste-100-hell.png, -dunkel.png main window open, 100 %
-#   windows-taskleiste-100-hell-ausschnitt.png   the bottom 120 pixels of the same
-#   windows-startmenue-hell.png, -dunkel.png     Start, search "Amiscara"
-#   windows-explorer-details-hell.png, -dunkel.png          install folder, view Details
-#   windows-explorer-grosse-symbole-hell.png, -dunkel.png   install folder, large icons
+# Writes only windows, never the whole screen (no other window, no runner
+# console on the pictures):
+#   windows-setup-fenster.png                    setup window, first page, then cancelled
+#   windows-taskleiste-100-hell.png, -dunkel.png taskbar only, main window open, 100 %
+#   windows-startmenue-hell.png, -dunkel.png     Start window, search "Amiscara"
+#   windows-explorer-details-hell.png, -dunkel.png          file list of the install folder, view Details
+#   windows-explorer-grosse-symbole-hell.png, -dunkel.png   file list, large icons
 #   windows-bericht.txt                          what worked, what not, and why
+# The Explorer pictures show only the file list: no address bar, no
+# navigation pane, so no user folder and no user name. A window that covers
+# almost the whole screen is not saved.
 #
 # Touches the machine only for the time of the run: installs for the current
 # user, starts the app with a data folder of its own (no daemon, no hooks),
@@ -38,24 +41,44 @@ public static class Native {
     [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, UIntPtr w, string l, uint f, uint t, out UIntPtr r);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int s);
 }
 '@
 [Native]::SetProcessDPIAware() | Out-Null
 
-function Shot($name, [int]$bottom = 0) {
-    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-    $bmp.Save((Join-Path $Out "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
-    if ($bottom -gt 0) {
-        $rect = New-Object System.Drawing.Rectangle 0, ($b.Height - $bottom), $b.Width, $bottom
-        $part = $bmp.Clone($rect, $bmp.PixelFormat)
-        $part.Save((Join-Path $Out "$name-ausschnitt.png"), [System.Drawing.Imaging.ImageFormat]::Png)
-        $part.Dispose()
+# Saves the screen area of one window or element, never more.
+function ShotRect($name, [int]$x, [int]$y, [int]$w, [int]$h, [switch]$AllowWide) {
+    $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $x0 = [Math]::Max($x, 0); $y0 = [Math]::Max($y, 0)
+    $w = [Math]::Min($x + $w, $s.Width) - $x0; $h = [Math]::Min($y + $h, $s.Height) - $y0
+    if ($w -le 0 -or $h -le 0) { Say "picture $name : window not on screen, not saved"; return }
+    if (-not $AllowWide -and ($w * $h) -gt (0.9 * $s.Width * $s.Height)) {
+        Say "picture $name : window covers the whole screen, not saved"
+        return
     }
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($x0, $y0, 0, 0, (New-Object System.Drawing.Size $w, $h))
+    $bmp.Save((Join-Path $Out "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $g.Dispose(); $bmp.Dispose()
     Say "picture: $name"
+}
+
+function ShotWindow($name, [IntPtr]$hwnd) {
+    $r = New-Object Native+RECT
+    if ($hwnd -eq [IntPtr]::Zero -or [Native]::DwmGetWindowAttribute($hwnd, 9, [ref]$r, 16) -ne 0) {
+        Say "picture $name : no window, not saved"
+        return
+    }
+    ShotRect $name $r.Left $r.Top ($r.Right - $r.Left) ($r.Bottom - $r.Top)
+}
+
+function ShotElement($name, $element) {
+    $r = $element.Current.BoundingRectangle
+    ShotRect $name ([int]$r.X) ([int]$r.Y) ([int]$r.Width) ([int]$r.Height)
 }
 
 function Click($x, $y, [switch]$Right) {
@@ -105,7 +128,8 @@ try {
     # Setup window: first page, then cancelled before anything is installed.
     $p = Start-Process $setup.FullName -PassThru
     Start-Sleep -Seconds 6
-    Shot 'windows-setup-fenster'
+    $p.Refresh()
+    ShotWindow 'windows-setup-fenster' $p.MainWindowHandle
     Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
 
@@ -118,6 +142,10 @@ try {
     $env:DECK_DATA_DIR = $data
     $app = Start-Process $exe -PassThru
     Start-Sleep -Seconds 8
+    # The panel stays on top of every window: hide it (closing only hides it).
+    $app.Refresh()
+    if ($app.MainWindowHandle -ne [IntPtr]::Zero) { [Native]::PostMessage($app.MainWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null }
+    Start-Sleep -Seconds 1
 
     # Main window through the tray menu, only from the visible tray.
     $mainOpen = $false
@@ -155,13 +183,13 @@ try {
 
     foreach ($mode in @('hell', 'dunkel')) {
         if ($mode -eq 'hell') { SetLight 1 } else { SetLight 0 }
-        if ($mainOpen) { Shot "windows-taskleiste-100-$mode" 120 }
+        if ($mainOpen -and $taskbar) { ShotRect "windows-taskleiste-100-$mode" ([int]$taskbar.Current.BoundingRectangle.X) ([int]$taskbar.Current.BoundingRectangle.Y) ([int]$taskbar.Current.BoundingRectangle.Width) ([int]$taskbar.Current.BoundingRectangle.Height) -AllowWide }
 
         Key 0x5B
         Start-Sleep -Seconds 2
         [System.Windows.Forms.SendKeys]::SendWait('Amiscara')
         Start-Sleep -Seconds 3
-        Shot "windows-startmenue-$mode"
+        ShotWindow "windows-startmenue-$mode" ([Native]::GetForegroundWindow())
         Key 0x1B
         Start-Sleep -Seconds 1
 
@@ -170,13 +198,17 @@ try {
         Start-Sleep -Seconds 3
         $window = $shell.Windows() | Where-Object { $_.Document -and $_.Document.Folder.Self.Path -eq $dir } | Select-Object -First 1
         if ($window) {
+            $explorer = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$window.HWND)
+            $listCond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ClassNameProperty), 'UIItemsView'
             $window.Document.CurrentViewMode = 4
             Start-Sleep -Seconds 2
-            Shot "windows-explorer-details-$mode"
+            $list = $explorer.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $listCond)
+            if ($list) { ShotElement "windows-explorer-details-$mode" $list } else { Say "explorer ($mode): file list not found, not saved" }
             $window.Document.CurrentViewMode = 1
             $window.Document.IconSize = 96
             Start-Sleep -Seconds 2
-            Shot "windows-explorer-grosse-symbole-$mode"
+            $list = $explorer.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $listCond)
+            if ($list) { ShotElement "windows-explorer-grosse-symbole-$mode" $list } else { Say "explorer ($mode): file list not found, not saved" }
             $window.Quit()
         } else {
             Say "explorer ($mode): window of the install folder not found"
