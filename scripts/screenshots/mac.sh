@@ -45,7 +45,7 @@ cat "$out/mac-icon-vergleich.txt"
 # 2. Finder
 console=$(stat -f%Su /dev/console)
 if [ "$console" != "$(id -un)" ]; then
-    echo "The console belongs to $console, not to $(id -un): no Finder pictures without that session, nothing changed." >&2
+    echo "The runner user is not logged in at the console: no Finder pictures, nothing changed." >&2
     exit 1
 fi
 if [ -e "$app" ]; then
