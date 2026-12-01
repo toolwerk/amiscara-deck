@@ -16,7 +16,7 @@
     requestTitle,
     terminalHint,
   } from "./deck";
-  import { answer, canAllow, deck } from "./store.svelte";
+  import { answer, canAllow, deck, expand } from "./store.svelte";
   import { ARM_MS } from "./arm";
 
   let { request: r }: { request: Request } = $props();
@@ -58,7 +58,7 @@
       {#if allowed}
         <button class="primary" disabled={!ready} onclick={() => answer(r, true)}>{t("Allow")}</button>
       {:else}
-        <button class="secondary" onclick={() => (deck.expanded[r.id] = true)}>{t("View")}</button>
+        <button class="secondary" onclick={() => expand(r)}>{t("View")}</button>
       {/if}
       <button class="secondary" disabled={!ready} onclick={() => answer(r, false)}>{t("Deny")}</button>
     </div>

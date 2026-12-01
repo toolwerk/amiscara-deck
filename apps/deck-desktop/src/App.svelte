@@ -123,9 +123,9 @@
 </main>
 
 <style>
-  /* Never higher than the window may get: the list scrolls inside, header
-     and footer stay. A fixed limit, so measuring it never depends on the
-     window. */
+  /* Never higher than the window may get (fitWindow sets the limit from the
+     screen, never from the window): the list scrolls inside, header and
+     footer stay. */
   main {
     display: flex;
     flex-direction: column;

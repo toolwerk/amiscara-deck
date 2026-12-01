@@ -26,7 +26,7 @@
 
   // As with Allow: the answer waits a moment after the question appears.
   let armed = $state<string | null>(null);
-  const key = $derived(`${r.id}:${deck.arm}`);
+  const key = $derived(`${r.id}:${q}:${deck.arm}`);
   $effect(() => {
     const k = key;
     armed = null;

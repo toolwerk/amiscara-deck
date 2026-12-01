@@ -80,6 +80,12 @@ async function send(command: string, args: Record<string, unknown> = {}) {
   }
 }
 
+/// Open the full text of a shortened request. The cards below move.
+export function expand(r: Request) {
+  deck.expanded[r.id] = true;
+  rearm();
+}
+
 /// Whether "allow" may be offered: a shortened request needs its full text first.
 export function canAllow(r: Request): boolean {
   return r.questions.length === 0 && (!r.truncated || deck.expanded[r.id] === true);
@@ -126,13 +132,19 @@ export function isStepPicked(r: Request): boolean {
 /// On to the next question, once this one has a choice.
 export function nextQuestion(r: Request) {
   const i = step(r);
-  if (isStepPicked(r) && i + 1 < r.questions.length) deck.steps[r.id] = i + 1;
+  if (isStepPicked(r) && i + 1 < r.questions.length) {
+    deck.steps[r.id] = i + 1;
+    rearm();
+  }
 }
 
 /// Back to the question before: the choices stay.
 export function previousQuestion(r: Request) {
   const i = step(r);
-  if (i > 0) deck.steps[r.id] = i - 1;
+  if (i > 0) {
+    deck.steps[r.id] = i - 1;
+    rearm();
+  }
 }
 
 /// Every question has a choice.

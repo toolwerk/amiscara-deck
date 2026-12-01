@@ -41,10 +41,19 @@
   /// The slider moves at once; the daemon hears the value when it is let go.
   let dragged = $state<number | null>(null);
   const seconds = $derived(dragged ?? settings?.wait_secs ?? 120);
-  // The slider keeps its place until the daemon reports the new value.
+  // The slider keeps its place until the daemon reports the new value, at
+  // most a few seconds (an answer lost on the way, or another program set
+  // another value), and never without a connection.
   $effect(() => {
-    if (dragged !== null && settings?.wait_secs === dragged) dragged = null;
+    if (dragged !== null && (settings === null || settings.wait_secs === dragged)) dragged = null;
   });
+  let letGo: ReturnType<typeof setTimeout> | undefined;
+  async function release(value: number) {
+    clearTimeout(letGo);
+    await setWait(value);
+    if (deck.error) dragged = null;
+    letGo = setTimeout(() => (dragged = null), 3000);
+  }
 
   let page: HTMLElement | undefined = $state();
   $effect(() => {
@@ -100,8 +109,11 @@
           disabled={settings === null}
           aria-label={t("Wait time")}
           aria-valuetext={waitLabel(seconds)}
-          oninput={(e) => (dragged = Number(e.currentTarget.value))}
-          onchange={(e) => setWait(Number(e.currentTarget.value))}
+          oninput={(e) => {
+            clearTimeout(letGo);
+            dragged = Number(e.currentTarget.value);
+          }}
+          onchange={(e) => release(Number(e.currentTarget.value))}
         />
         <div class="line small">
           <span>{waitLabel(wait.min)}</span>
