@@ -123,9 +123,13 @@
 </main>
 
 <style>
+  /* Never higher than the window may get: the list scrolls inside, header
+     and footer stay. A fixed limit, so measuring it never depends on the
+     window. */
   main {
     display: flex;
     flex-direction: column;
+    max-height: 760px;
   }
   header {
     display: flex;
@@ -175,13 +179,22 @@
   .setup button {
     width: 100%;
   }
+  hr,
+  header,
+  footer,
+  .mode,
+  .setup,
+  .cost {
+    flex-shrink: 0;
+  }
   .pad {
     margin: 0;
     padding: 28px;
   }
-  /* Three cards fit at every size; beyond that the list scrolls. */
+  /* Takes what the window leaves; beyond that it scrolls. */
   .list {
-    max-height: 560px;
+    flex: 0 1 auto;
+    min-height: calc(76px * var(--scale));
     overflow-y: auto;
     display: flex;
     flex-direction: column;

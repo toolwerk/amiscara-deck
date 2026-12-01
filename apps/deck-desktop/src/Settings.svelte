@@ -41,6 +41,10 @@
   /// The slider moves at once; the daemon hears the value when it is let go.
   let dragged = $state<number | null>(null);
   const seconds = $derived(dragged ?? settings?.wait_secs ?? 120);
+  // The slider keeps its place until the daemon reports the new value.
+  $effect(() => {
+    if (dragged !== null && settings?.wait_secs === dragged) dragged = null;
+  });
 
   let page: HTMLElement | undefined = $state();
   $effect(() => {
@@ -97,10 +101,7 @@
           aria-label={t("Wait time")}
           aria-valuetext={waitLabel(seconds)}
           oninput={(e) => (dragged = Number(e.currentTarget.value))}
-          onchange={async (e) => {
-            await setWait(Number(e.currentTarget.value));
-            dragged = null;
-          }}
+          onchange={(e) => setWait(Number(e.currentTarget.value))}
         />
         <div class="line small">
           <span>{waitLabel(wait.min)}</span>
